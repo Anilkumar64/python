@@ -1,0 +1,541 @@
+{
+  "document_type": "TW_KFS",
+  "language": "marathi",
+  "defaults": {
+    "font_name": "helv",
+    "font_size": 7.5,
+    "minimum_font_size": 6,
+    "alignment": "left",
+    "null_policy": "na",
+    "overflow_policy": "error",
+    "color": [
+      0,
+      0,
+      0
+    ]
+  },
+  "fields": {
+    "borrower_name": {
+      "type": "textbox",
+      "page": 1,
+      "rect": [
+        256.6000061035156,
+        154.15079345703126,
+        560.875,
+        167.35079345703124
+      ],
+      "required": true,
+      "null_policy": "error"
+    },
+    "borrower_constitution": {
+      "type": "textbox",
+      "page": 1,
+      "rect": [
+        256.6000061035156,
+        168.15079345703126,
+        560.875,
+        180.05074462890624
+      ],
+      "required": false
+    },
+    "borrower_address": {
+      "type": "textbox",
+      "page": 1,
+      "rect": [
+        256.6000061035156,
+        180.85074462890626,
+        560.875,
+        192.7507568359375
+      ],
+      "required": false
+    },
+    "coborrower_name": {
+      "type": "textbox",
+      "page": 1,
+      "rect": [
+        256.6000061035156,
+        193.5507568359375,
+        560.875,
+        205.45076904296874
+      ],
+      "required": false
+    },
+    "coborrower_constitution": {
+      "type": "textbox",
+      "page": 1,
+      "rect": [
+        256.6000061035156,
+        206.25076904296876,
+        560.875,
+        218.15078125
+      ],
+      "required": false
+    },
+    "coborrower_address": {
+      "type": "textbox",
+      "page": 1,
+      "rect": [
+        256.6000061035156,
+        218.95078125,
+        560.875,
+        230.97579345703124
+      ],
+      "required": false
+    },
+    "date_of_kfs": {
+      "type": "textbox",
+      "page": 1,
+      "rect": [
+        162.5,
+        103.9257568359375,
+        560.875,
+        115.95076904296874
+      ],
+      "required": false
+    },
+    "webtop_no": {
+      "type": "textbox",
+      "page": 1,
+      "rect": [
+        290.3199768066406,
+        292.82578125,
+        338.70001220703125,
+        318.5507446289063
+      ],
+      "required": false
+    },
+    "sanctioned_loan_amount": {
+      "type": "textbox",
+      "page": 1,
+      "rect": [
+        340.70001220703125,
+        319.3507446289062,
+        560.875,
+        333.0507751464844
+      ],
+      "required": true,
+      "null_policy": "error",
+      "format": "currency"
+    },
+    "loan_term": {
+      "type": "textbox",
+      "page": 1,
+      "rect": [
+        340.70001220703125,
+        401.6507629394531,
+        560.875,
+        415.4507690429688
+      ],
+      "required": false
+    },
+    "number_of_epis": {
+      "type": "textbox",
+      "page": 1,
+      "rect": [
+        223.1999969482422,
+        456.85077514648435,
+        270.79998779296875,
+        561.7507568359375
+      ],
+      "required": false
+    },
+    "epi_amount": {
+      "type": "textbox",
+      "page": 1,
+      "rect": [
+        272.79998779296875,
+        456.85077514648435,
+        377.2999979654948,
+        561.7507568359375
+      ],
+      "required": false,
+      "format": "currency"
+    },
+    "interest_rate": {
+      "type": "textbox",
+      "page": 1,
+      "rect": [
+        223.1999969482422,
+        562.4307861328125,
+        270.79998779296875,
+        600.8507080078125
+      ],
+      "required": false,
+      "placeholder": "<IRR %>",
+      "placeholder_rect": [
+        234.62998962402344,
+        562.4307861328125,
+        267.3399963378906,
+        574.6307983398438
+      ]
+    },
+    "processing_fee": {
+      "type": "textbox",
+      "page": 2,
+      "rect": [
+        273.5392804827009,
+        72.22574462890626,
+        347.70001220703125,
+        87.05074462890624
+      ],
+      "required": false,
+      "format": "currency"
+    },
+    "hdfc_life_insurance": {
+      "type": "textbox",
+      "page": 2,
+      "rect": [
+        434.70001220703125,
+        103.35074462890626,
+        560.5749816894531,
+        118.05074462890624
+      ],
+      "required": false,
+      "format": "currency"
+    },
+    "tata_aig_insurance": {
+      "type": "textbox",
+      "page": 2,
+      "rect": [
+        434.70001220703125,
+        118.85074462890626,
+        560.5749816894531,
+        133.55074462890624
+      ],
+      "required": false,
+      "format": "currency"
+    },
+    "stamp_duty": {
+      "type": "textbox",
+      "page": 2,
+      "rect": [
+        434.70001220703125,
+        165.35074462890626,
+        560.5749816894531,
+        180.05074462890624
+      ],
+      "required": false,
+      "format": "currency"
+    },
+    "pdd_charges": {
+      "type": "textbox",
+      "page": 2,
+      "rect": [
+        273.5392804827009,
+        180.85074462890626,
+        347.70001220703125,
+        195.55074462890624
+      ],
+      "required": false,
+      "format": "currency"
+    },
+    "documentation_charges": {
+      "type": "textbox",
+      "page": 2,
+      "rect": [
+        273.5392804827009,
+        196.35074462890626,
+        347.70001220703125,
+        211.05074462890624
+      ],
+      "required": false,
+      "format": "currency"
+    },
+    "cpp_charges": {
+      "type": "textbox",
+      "page": 2,
+      "rect": [
+        434.70001220703125,
+        211.85074462890626,
+        560.5749816894531,
+        226.55074462890624
+      ],
+      "required": false,
+      "format": "currency"
+    },
+    "broken_period_interest": {
+      "type": "textbox",
+      "page": 2,
+      "rect": [
+        273.5392804827009,
+        227.35074462890626,
+        347.70001220703125,
+        242.05074462890624
+      ],
+      "required": false,
+      "format": "currency"
+    },
+    "annual_percentage_rate": {
+      "type": "textbox",
+      "page": 2,
+      "rect": [
+        273.5392804827009,
+        258.3507446289062,
+        560.5749816894531,
+        273.0507446289063
+      ],
+      "required": false
+    },
+    "apr_sanction": {
+      "type": "textbox",
+      "page": 5,
+      "rect": [
+        364.8999938964844,
+        115.45078125,
+        561.5125274658203,
+        137.65078125
+      ],
+      "required": true,
+      "source": "sanctioned_loan_amount",
+      "null_policy": "error",
+      "format": "currency"
+    },
+    "apr_tenure": {
+      "type": "textbox",
+      "page": 5,
+      "rect": [
+        364.8999938964844,
+        138.45078125,
+        561.5125274658203,
+        160.65078125
+      ],
+      "required": false,
+      "source": "loan_term"
+    },
+    "apr_interest": {
+      "type": "textbox",
+      "page": 5,
+      "rect": [
+        364.8999938964844,
+        388.7507690429687,
+        561.5125274658203,
+        403.2507568359375
+      ],
+      "required": false,
+      "source": "interest_rate"
+    },
+    "total_interest_amount": {
+      "type": "textbox",
+      "page": 5,
+      "rect": [
+        364.8999938964844,
+        404.0507568359375,
+        561.5125274658203,
+        447.65078125
+      ],
+      "required": false,
+      "format": "currency"
+    },
+    "total_fees_payable": {
+      "type": "textbox",
+      "page": 5,
+      "rect": [
+        364.8999938964844,
+        448.45078125,
+        561.5125274658203,
+        462.9507690429688
+      ],
+      "required": false,
+      "format": "currency"
+    },
+    "fees_payable_to_tcl": {
+      "type": "textbox",
+      "page": 5,
+      "rect": [
+        364.8999938964844,
+        463.7507690429687,
+        561.5125274658203,
+        478.35076293945315
+      ],
+      "required": false,
+      "format": "currency"
+    },
+    "fees_payable_to_third_party": {
+      "type": "textbox",
+      "page": 5,
+      "rect": [
+        364.8999938964844,
+        479.1507629394531,
+        561.5125274658203,
+        508.4507690429688
+      ],
+      "required": false,
+      "format": "currency"
+    },
+    "total_gst": {
+      "type": "textbox",
+      "page": 5,
+      "rect": [
+        364.8999938964844,
+        509.2507690429687,
+        561.5125274658203,
+        523.5508056640625
+      ],
+      "required": false,
+      "format": "currency"
+    },
+    "net_disbursed_amount": {
+      "type": "textbox",
+      "page": 5,
+      "rect": [
+        364.8999938964844,
+        524.3508056640625,
+        561.5125274658203,
+        538.850732421875
+      ],
+      "required": false,
+      "format": "currency"
+    },
+    "total_amount_to_be_paid": {
+      "type": "textbox",
+      "page": 5,
+      "rect": [
+        364.8999938964844,
+        539.650732421875,
+        561.5125274658203,
+        569.0508056640625
+      ],
+      "required": false,
+      "format": "currency"
+    },
+    "apr_repeat": {
+      "type": "textbox",
+      "page": 5,
+      "rect": [
+        364.8999938964844,
+        569.8508056640625,
+        561.5125274658203,
+        599.15078125
+      ],
+      "required": false,
+      "source": "annual_percentage_rate"
+    },
+    "apr_epi_amount": {
+      "type": "textbox",
+      "page": 5,
+      "rect": [
+        365.8999938964844,
+        204.72275085449218,
+        560.5125274658203,
+        227.58675384521484
+      ],
+      "source": "epi_amount",
+      "alignment": "center",
+      "required": false,
+      "format": "currency"
+    },
+    "apr_epi_count": {
+      "type": "textbox",
+      "page": 5,
+      "rect": [
+        365.8999938964844,
+        227.58675384521484,
+        560.5125274658203,
+        250.4507568359375
+      ],
+      "source": "number_of_epis",
+      "alignment": "center",
+      "required": false
+    },
+    "schedule_as_of_date": {
+      "type": "textbox",
+      "location": "notes",
+      "page": 6,
+      "rect": [
+        294.75,
+        519.530712890625,
+        334.570068359375,
+        533.4307250976562
+      ],
+      "replace_rect": [
+        294.95,
+        526.2307189941406,
+        334.370068359375,
+        526.4307189941406
+      ],
+      "required": true,
+      "null_policy": "error"
+    }
+  },
+  "required_fields": [
+    "borrower_name",
+    "sanctioned_loan_amount",
+    "apr_sanction",
+    "schedule_as_of_date"
+  ],
+  "balance_rule": "opening_principal",
+  "repayment_table": {
+    "source_page": 6,
+    "header_rect": [
+      72.67500305175781,
+      86.74574279785156,
+      555.4249877929688,
+      156.45074462890625
+    ],
+    "body_rect": [
+      72.67500305175781,
+      156.45074462890625,
+      555.4249877929688,
+      488.0757751464844
+    ],
+    "notes_rect": [
+      44.099998474121094,
+      502.3507385253906,
+      484.5149841308594,
+      643.0228271484375
+    ],
+    "continuation_header_y": 86.74574279785156,
+    "footer_rect": [
+      0,
+      773.7608032226562,
+      595.303955078125,
+      841.8897705078125
+    ],
+    "row_height": 13.776042938232422,
+    "notes_gap": 14.27496337890625,
+    "font_size": 7.5,
+    "columns": [
+      {
+        "key": "installment_no",
+        "width": 77.72499084472656,
+        "alignment": "CENTER"
+      },
+      {
+        "key": "date",
+        "width": 64.70001220703125,
+        "alignment": "CENTER"
+      },
+      {
+        "key": "outstanding_principal",
+        "width": 91.54999389648435,
+        "alignment": "RIGHT"
+      },
+      {
+        "key": "principal",
+        "width": 78.55001220703127,
+        "alignment": "RIGHT"
+      },
+      {
+        "key": "interest",
+        "width": 63.79998779296875,
+        "alignment": "RIGHT"
+      },
+      {
+        "key": "total",
+        "width": 106.42498779296875,
+        "alignment": "RIGHT"
+      }
+    ],
+    "masthead_rect": [
+      0.0,
+      0.0,
+      595.303955078125,
+      85.74574279785156
+    ]
+  },
+  "schema_version": 2,
+  "mapping_version": "marathi-original-review-1",
+  "template_sha256": "06fc404435f1a33e8ea3528679befc2f03dc9d086992fa381e2d6aa1d84b6b17",
+  "total_rule": "principal_plus_interest",
+  "monthly_due_day": 4
+}

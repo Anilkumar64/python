@@ -1,0 +1,971 @@
+{
+  "defaults": {
+    "font_name": "helv",
+    "font_size": 6.5,
+    "minimum_font_size": 5,
+    "alignment": "left",
+    "null_policy": "blank",
+    "overflow_policy": "error",
+    "color": [
+      0,
+      0,
+      0.55
+    ],
+    "type": "text"
+  },
+  "fields": {
+    "product_type": {
+      "page": 1,
+      "type": "checkbox",
+      "options": {
+        "two wheeler": {
+          "x": 39.3,
+          "y": 113.2
+        },
+        "top up": {
+          "x": 119.7,
+          "y": 113.2
+        }
+      },
+      "required": false
+    },
+    "salutation": {
+      "page": 1,
+      "x": 89.6,
+      "y": 150.2,
+      "max_width": 56.8,
+      "required": false
+    },
+    "applicant_name": {
+      "page": 1,
+      "x": 172.0,
+      "y": 150.2,
+      "max_width": 300,
+      "required": false,
+      "font_size": 7.0
+    },
+    "date_of_birth": {
+      "page": 1,
+      "x": 100.0,
+      "y": 161.3,
+      "max_width": 104.8,
+      "required": false
+    },
+    "gender": {
+      "page": 1,
+      "type": "checkbox",
+      "options": {
+        "male": {
+          "x": 259.9,
+          "y": 161.19
+        },
+        "female": {
+          "x": 292.1,
+          "y": 161.19
+        },
+        "others": {
+          "x": 343.7,
+          "y": 161.19
+        }
+      },
+      "required": false,
+      "font_size": 7.5
+    },
+    "marital_status": {
+      "page": 1,
+      "type": "checkbox",
+      "options": {
+        "married": {
+          "x": 110.7,
+          "y": 172.4
+        },
+        "single": {
+          "x": 173.6,
+          "y": 172.4
+        }
+      },
+      "required": false
+    },
+    "mothers_maiden_name": {
+      "page": 1,
+      "x": 294.3,
+      "y": 172.4,
+      "max_width": 265.5,
+      "required": false
+    },
+    "pan_number": {
+      "page": 1,
+      "x": 132.2,
+      "y": 183.5,
+      "max_width": 184.4,
+      "required": false
+    },
+    "id_proof_name_number": {
+      "page": 1,
+      "x": 114.8,
+      "y": 194.6,
+      "max_width": 115,
+      "required": false
+    },
+    "ckyc_number": {
+      "page": 1,
+      "x": 295.2,
+      "y": 194.6,
+      "max_width": 110,
+      "required": false
+    },
+    "id_expiry_date": {
+      "page": 1,
+      "x": 469.3,
+      "y": 194.6,
+      "max_width": 90,
+      "required": false
+    },
+    "current_address": {
+      "page": 1,
+      "x": 151.6,
+      "y": 205.7,
+      "max_width": 409.4,
+      "required": false,
+      "font_size": 7.0
+    },
+    "current_landmark": {
+      "page": 1,
+      "x": 90.6,
+      "y": 216.8,
+      "max_width": 265.1,
+      "required": false
+    },
+    "mobile_number": {
+      "page": 1,
+      "x": 396.6,
+      "y": 216.8,
+      "max_width": 163.1,
+      "required": false
+    },
+    "email": {
+      "page": 1,
+      "x": 106.1,
+      "y": 227.9,
+      "max_width": 455.2,
+      "required": false
+    },
+    "years_at_current_address": {
+      "page": 1,
+      "x": 314.7,
+      "y": 239.0,
+      "max_width": 44.6,
+      "required": false
+    },
+    "years_in_current_city": {
+      "page": 1,
+      "x": 506.3,
+      "y": 239.0,
+      "max_width": 54.0,
+      "required": false
+    },
+    "months_at_current_address": {
+      "page": 1,
+      "x": 316.7,
+      "y": 250.1,
+      "max_width": 42.2,
+      "required": false
+    },
+    "months_in_current_city": {
+      "page": 1,
+      "x": 509.5,
+      "y": 250.1,
+      "max_width": 50.3,
+      "required": false
+    },
+    "employment_type": {
+      "page": 1,
+      "x": 115.3,
+      "y": 261.2,
+      "max_width": 445.0,
+      "required": false
+    },
+    "company_name": {
+      "page": 1,
+      "x": 149.9,
+      "y": 272.3,
+      "max_width": 410.4,
+      "required": false
+    },
+    "designation": {
+      "page": 1,
+      "x": 121.0,
+      "y": 283.4,
+      "max_width": 425,
+      "required": false
+    },
+    "department": {
+      "page": 1,
+      "x": 77.7,
+      "y": 294.5,
+      "max_width": 480,
+      "required": false
+    },
+    "current_business_stability": {
+      "page": 1,
+      "x": 312.3,
+      "y": 305.6,
+      "max_width": 50.0,
+      "required": false
+    },
+    "total_business_stability": {
+      "page": 1,
+      "x": 501.4,
+      "y": 305.6,
+      "max_width": 58.2,
+      "required": false
+    },
+    "monthly_income": {
+      "page": 1,
+      "x": 407.9,
+      "y": 327.8,
+      "max_width": 28.7,
+      "required": false
+    },
+    "gross_yearly_income": {
+      "page": 1,
+      "x": 530,
+      "y": 327.8,
+      "max_width": 30,
+      "required": false
+    },
+    "permanent_address": {
+      "page": 1,
+      "x": 163.0,
+      "y": 427.7,
+      "max_width": 397.3,
+      "required": false,
+      "font_size": 7.0
+    },
+    "permanent_landmark": {
+      "page": 1,
+      "x": 89.3,
+      "y": 438.8,
+      "max_width": 209.9,
+      "required": false
+    },
+    "accommodation_type": {
+      "page": 1,
+      "x": 371.0,
+      "y": 438.8,
+      "max_width": 189.4,
+      "required": false
+    },
+    "loan_purpose": {
+      "page": 1,
+      "type": "checkbox",
+      "options": {
+        "two wheeler purchase": {
+          "x": 131.9,
+          "y": 449.9
+        },
+        "home renovation": {
+          "x": 307.4,
+          "y": 449.9
+        },
+        "marriage / medical": {
+          "x": 384.8,
+          "y": 449.9
+        },
+        "education": {
+          "x": 491.9,
+          "y": 449.9
+        },
+        "holiday": {
+          "x": 236.8,
+          "y": 461.0
+        },
+        "other": {
+          "x": 283.3,
+          "y": 461.0
+        }
+      },
+      "required": false
+    },
+    "rc_number": {
+      "page": 1,
+      "x": 132.0,
+      "y": 472.1,
+      "max_width": 99.8,
+      "required": false
+    },
+    "contract_number": {
+      "page": 1,
+      "x": 295.1,
+      "y": 472.1,
+      "max_width": 111.2,
+      "required": false
+    },
+    "reference_1_name": {
+      "page": 1,
+      "x": 60.9,
+      "y": 502.8,
+      "max_width": 228.7,
+      "required": false,
+      "font_size": 7.0
+    },
+    "reference_1_address": {
+      "page": 1,
+      "x": 67.4,
+      "y": 516.4,
+      "max_width": 222.0,
+      "required": false,
+      "font_size": 7.0
+    },
+    "reference_1_city": {
+      "page": 1,
+      "x": 57.0,
+      "y": 530.0,
+      "max_width": 94.1,
+      "required": false,
+      "font_size": 7.0
+    },
+    "reference_1_state": {
+      "page": 1,
+      "x": 184.8,
+      "y": 530.0,
+      "max_width": 107.6,
+      "required": false,
+      "font_size": 7.0
+    },
+    "reference_1_pincode": {
+      "page": 1,
+      "x": 52.9,
+      "y": 543.6,
+      "max_width": 89.0,
+      "required": false,
+      "font_size": 7.0
+    },
+    "reference_1_std_code": {
+      "page": 1,
+      "x": 192.0,
+      "y": 543.6,
+      "max_width": 97.5,
+      "required": false,
+      "font_size": 7.0
+    },
+    "reference_1_mobile": {
+      "page": 1,
+      "x": 90.2,
+      "y": 557.2,
+      "max_width": 199.3,
+      "required": false,
+      "font_size": 7.0
+    },
+    "reference_1_relationship": {
+      "page": 1,
+      "x": 134.7,
+      "y": 571.2,
+      "max_width": 154.8,
+      "required": false,
+      "font_size": 7.0
+    },
+    "reference_2_name": {
+      "page": 1,
+      "x": 332.1,
+      "y": 502.8,
+      "max_width": 228.3,
+      "required": false,
+      "font_size": 7.0
+    },
+    "reference_2_address": {
+      "page": 1,
+      "x": 338.1,
+      "y": 516.4,
+      "max_width": 222.1,
+      "required": false,
+      "font_size": 7.0
+    },
+    "reference_2_city": {
+      "page": 1,
+      "x": 327.8,
+      "y": 530.0,
+      "max_width": 94.1,
+      "required": false,
+      "font_size": 7.0
+    },
+    "reference_2_state": {
+      "page": 1,
+      "x": 456.8,
+      "y": 530.0,
+      "max_width": 103.4,
+      "required": false,
+      "font_size": 7.0
+    },
+    "reference_2_pincode": {
+      "page": 1,
+      "x": 325.0,
+      "y": 543.6,
+      "max_width": 87.7,
+      "required": false,
+      "font_size": 7.0
+    },
+    "reference_2_std_code": {
+      "page": 1,
+      "x": 463.9,
+      "y": 543.6,
+      "max_width": 96.5,
+      "required": false,
+      "font_size": 7.0
+    },
+    "reference_2_mobile": {
+      "page": 1,
+      "x": 361.1,
+      "y": 557.2,
+      "max_width": 199.2,
+      "required": false,
+      "font_size": 7.0
+    },
+    "reference_2_relationship": {
+      "page": 1,
+      "x": 406.2,
+      "y": 571.2,
+      "max_width": 154.2,
+      "required": false,
+      "font_size": 7.0
+    },
+    "webtop_id": {
+      "page": 1,
+      "x": 73.4,
+      "y": 692.7,
+      "max_width": 94.1,
+      "required": false
+    },
+    "co_applicant_salutation": {
+      "page": 2,
+      "x": 89.2,
+      "y": 131.9,
+      "max_width": 56.8,
+      "required": false
+    },
+    "co_applicant_name": {
+      "page": 2,
+      "x": 171.6,
+      "y": 131.9,
+      "max_width": 300,
+      "required": false,
+      "font_size": 7.0
+    },
+    "co_applicant_date_of_birth": {
+      "page": 2,
+      "x": 92.3,
+      "y": 141.4,
+      "max_width": 103.7,
+      "required": false
+    },
+    "co_applicant_gender": {
+      "page": 2,
+      "type": "checkbox",
+      "options": {
+        "male": {
+          "x": 259.6,
+          "y": 141.84
+        },
+        "female": {
+          "x": 291.8,
+          "y": 141.84
+        },
+        "others": {
+          "x": 343.4,
+          "y": 141.84
+        }
+      },
+      "required": false,
+      "font_size": 7.5
+    },
+    "co_applicant_marital_status": {
+      "page": 2,
+      "type": "checkbox",
+      "options": {
+        "married": {
+          "x": 110.4,
+          "y": 153.0
+        },
+        "single": {
+          "x": 173.2,
+          "y": 153.0
+        }
+      },
+      "required": false
+    },
+    "co_applicant_mothers_maiden_name": {
+      "page": 2,
+      "x": 294.2,
+      "y": 152.5,
+      "max_width": 266.8,
+      "required": false
+    },
+    "co_applicant_pan_number": {
+      "page": 2,
+      "x": 128.9,
+      "y": 161.2,
+      "max_width": 184.4,
+      "required": false
+    },
+    "co_applicant_id_proof_name_number": {
+      "page": 2,
+      "x": 108.4,
+      "y": 171.3,
+      "max_width": 115,
+      "required": false
+    },
+    "co_applicant_ckyc_number": {
+      "page": 2,
+      "x": 288.2,
+      "y": 171.3,
+      "max_width": 110,
+      "required": false
+    },
+    "co_applicant_id_expiry_date": {
+      "page": 2,
+      "x": 474,
+      "y": 171.7,
+      "max_width": 90,
+      "required": false
+    },
+    "co_applicant_current_address": {
+      "page": 2,
+      "x": 150.7,
+      "y": 182.4,
+      "max_width": 410.0,
+      "required": false,
+      "font_size": 7.0
+    },
+    "co_applicant_current_landmark": {
+      "page": 2,
+      "x": 90.3,
+      "y": 192.5,
+      "max_width": 265.1,
+      "required": false
+    },
+    "co_applicant_mobile_number": {
+      "page": 2,
+      "x": 397.5,
+      "y": 192.5,
+      "max_width": 161.9,
+      "required": false
+    },
+    "co_applicant_email": {
+      "page": 2,
+      "x": 101.2,
+      "y": 201.6,
+      "max_width": 459.8,
+      "required": false
+    },
+    "co_applicant_years_at_current_address": {
+      "page": 2,
+      "x": 316.8,
+      "y": 211.8,
+      "max_width": 41.8,
+      "required": false
+    },
+    "co_applicant_years_in_current_city": {
+      "page": 2,
+      "x": 508.2,
+      "y": 211.8,
+      "max_width": 51.3,
+      "required": false
+    },
+    "co_applicant_months_at_current_address": {
+      "page": 2,
+      "x": 313.8,
+      "y": 220.7,
+      "max_width": 45.1,
+      "required": false,
+      "font_size": 6.25
+    },
+    "co_applicant_months_in_current_city": {
+      "page": 2,
+      "x": 504.6,
+      "y": 220.7,
+      "max_width": 55.3,
+      "required": false,
+      "font_size": 6.25
+    },
+    "co_applicant_employment_type": {
+      "page": 2,
+      "x": 116.0,
+      "y": 233.9,
+      "max_width": 443.9,
+      "required": false
+    },
+    "co_applicant_company_name": {
+      "page": 2,
+      "x": 149.5,
+      "y": 244.0,
+      "max_width": 410.4,
+      "required": false
+    },
+    "co_applicant_designation": {
+      "page": 2,
+      "x": 121.8,
+      "y": 253.1,
+      "max_width": 425,
+      "required": false
+    },
+    "co_applicant_department": {
+      "page": 2,
+      "x": 77.0,
+      "y": 262.2,
+      "max_width": 480,
+      "required": false
+    },
+    "co_applicant_current_business_stability": {
+      "page": 2,
+      "x": 310.0,
+      "y": 272.8,
+      "max_width": 140,
+      "required": false
+    },
+    "co_applicant_total_business_stability": {
+      "page": 2,
+      "x": 501.0,
+      "y": 272.8,
+      "max_width": 58,
+      "required": false
+    },
+    "co_applicant_monthly_income": {
+      "page": 2,
+      "x": 405.5,
+      "y": 294.5,
+      "max_width": 30.7,
+      "required": false
+    },
+    "co_applicant_gross_yearly_income": {
+      "page": 2,
+      "x": 530,
+      "y": 294.5,
+      "max_width": 30,
+      "required": false
+    },
+    "co_applicant_permanent_address": {
+      "page": 2,
+      "x": 130.5,
+      "y": 385.4,
+      "max_width": 425,
+      "required": false,
+      "font_size": 7.0
+    },
+    "co_applicant_permanent_landmark": {
+      "page": 2,
+      "x": 89.3,
+      "y": 395.5,
+      "max_width": 209.5,
+      "required": false
+    },
+    "co_applicant_accommodation_type": {
+      "page": 2,
+      "x": 371.4,
+      "y": 395.5,
+      "max_width": 188.6,
+      "required": false
+    },
+    "co_applicant_loan_purpose": {
+      "page": 2,
+      "type": "checkbox",
+      "options": {
+        "two wheeler purchase": {
+          "x": 131.6,
+          "y": 404.5
+        },
+        "home renovation": {
+          "x": 307.1,
+          "y": 404.5
+        },
+        "marriage / medical": {
+          "x": 384.4,
+          "y": 404.5
+        },
+        "education": {
+          "x": 491.6,
+          "y": 404.5
+        },
+        "holiday": {
+          "x": 236.0,
+          "y": 415.6
+        },
+        "other": {
+          "x": 282.9,
+          "y": 415.6
+        }
+      },
+      "required": false
+    },
+    "co_applicant_loan_purpose_other": {
+      "page": 2,
+      "x": 326.6,
+      "y": 415.7,
+      "max_width": 109.1,
+      "required": false
+    },
+    "co_applicant_rc_number": {
+      "page": 2,
+      "x": 131.7,
+      "y": 424.8,
+      "max_width": 99.8,
+      "required": false
+    },
+    "co_applicant_contract_number": {
+      "page": 2,
+      "x": 293.1,
+      "y": 424.8,
+      "max_width": 112.9,
+      "required": false
+    },
+    "asset_manufacturer": {
+      "page": 2,
+      "x": 38.16620011763139,
+      "y": 474.86192626953124,
+      "max_width": 98.1804002241655,
+      "required": false,
+      "font_size": 7.0
+    },
+    "asset_vehicle_name": {
+      "page": 2,
+      "x": 144.3466003417969,
+      "y": 474.86192626953124,
+      "max_width": 89.35905825297036,
+      "required": false,
+      "font_size": 7.0
+    },
+    "asset_model_variant": {
+      "page": 2,
+      "x": 241.70565859476724,
+      "y": 474.86192626953124,
+      "max_width": 98.18467818366159,
+      "required": false,
+      "font_size": 7.0
+    },
+    "asset_quantity": {
+      "page": 2,
+      "x": 347.89033677842883,
+      "y": 474.86192626953124,
+      "max_width": 103.37064954969617,
+      "required": false,
+      "font_size": 7.0
+    },
+    "asset_cost": {
+      "page": 2,
+      "x": 459.260986328125,
+      "y": 474.86192626953124,
+      "max_width": 97.5584716796875,
+      "required": false,
+      "font_size": 7.0
+    },
+    "loan_amount": {
+      "page": 2,
+      "x": 38.16620011763139,
+      "y": 535.6293212890625,
+      "max_width": 79.9225175337358,
+      "required": false,
+      "font_size": 7.0
+    },
+    "ltv_percent": {
+      "page": 2,
+      "x": 126.08871765136719,
+      "y": 535.6293212890625,
+      "max_width": 79.82728271484375,
+      "required": false,
+      "font_size": 7.0
+    },
+    "tenure_months": {
+      "page": 2,
+      "x": 213.91600036621094,
+      "y": 535.6293212890625,
+      "max_width": 77.59979834923377,
+      "required": false,
+      "font_size": 7.0
+    },
+    "irr_percent": {
+      "page": 2,
+      "x": 299.5157987154447,
+      "y": 535.6293212890625,
+      "max_width": 82.01852745643032,
+      "required": false,
+      "font_size": 7.0
+    },
+    "roi_percent": {
+      "page": 2,
+      "x": 389.534326171875,
+      "y": 535.6293212890625,
+      "max_width": 79.42094116210933,
+      "required": false,
+      "font_size": 7.0
+    },
+    "emi_amount": {
+      "page": 2,
+      "x": 476.95526733398435,
+      "y": 535.6293212890625,
+      "max_width": 79.86419067382815,
+      "required": false,
+      "font_size": 7.0
+    },
+    "processing_fee_percent": {
+      "page": 2,
+      "x": 38.16620011763139,
+      "y": 572.8619262695313,
+      "max_width": 79.9225175337358,
+      "required": false,
+      "font_size": 7.0
+    },
+    "documentation_charges": {
+      "page": 2,
+      "x": 126.08871765136719,
+      "y": 572.8619262695313,
+      "max_width": 79.82728271484375,
+      "required": false,
+      "font_size": 7.0
+    },
+    "pdd_charges": {
+      "page": 2,
+      "x": 213.91600036621094,
+      "y": 572.8619262695313,
+      "max_width": 77.59979834923377,
+      "required": false,
+      "font_size": 7.0
+    },
+    "stamp_charges": {
+      "page": 2,
+      "x": 299.5157987154447,
+      "y": 572.8619262695313,
+      "max_width": 82.01852745643032,
+      "required": false,
+      "font_size": 7.0
+    },
+    "dsa_subvention": {
+      "page": 2,
+      "x": 389.534326171875,
+      "y": 572.8619262695313,
+      "max_width": 79.42094116210933,
+      "required": false,
+      "font_size": 7.0
+    },
+    "dealer_subvention": {
+      "page": 2,
+      "x": 476.95526733398435,
+      "y": 572.8619262695313,
+      "max_width": 79.86419067382815,
+      "required": false,
+      "font_size": 7.0
+    },
+    "case_id": {
+      "page": 2,
+      "x": 98.0,
+      "y": 728.3,
+      "max_width": 180,
+      "required": false
+    },
+    "dealer_code": {
+      "page": 2,
+      "x": 98.0,
+      "y": 766.3,
+      "max_width": 148.5,
+      "required": false
+    },
+    "cre_code": {
+      "page": 2,
+      "x": 98.0,
+      "y": 785.3,
+      "max_width": 148.5,
+      "required": false
+    },
+    "loan_purpose_other": {
+      "page": 1,
+      "x": 326.3,
+      "y": 461.0,
+      "max_width": 109.7,
+      "required": false
+    },
+    "applicant_signature_date": {
+      "page": 1,
+      "x": 205,
+      "y": 626.0,
+      "max_width": 80,
+      "required": false
+    },
+    "co_applicant_signature_date": {
+      "page": 1,
+      "x": 478,
+      "y": 626.0,
+      "max_width": 80,
+      "required": false
+    },
+    "office_case_for": {
+      "page": 2,
+      "type": "checkbox",
+      "options": {
+        "applicant": {
+          "x": 400.1,
+          "y": 728.3
+        },
+        "co-applicant": {
+          "x": 472.4,
+          "y": 728.3
+        }
+      },
+      "required": false
+    },
+    "office_date": {
+      "page": 2,
+      "x": 440.0,
+      "y": 747.3,
+      "max_width": 106.9,
+      "required": false
+    },
+    "branch_code": {
+      "page": 2,
+      "x": 302.0,
+      "y": 766.3,
+      "max_width": 108.8,
+      "required": false
+    },
+    "office_id_proof": {
+      "page": 2,
+      "x": 315.6,
+      "y": 784.0,
+      "max_width": 112,
+      "required": false
+    },
+    "case_type": {
+      "page": 2,
+      "type": "checkbox",
+      "options": {
+        "cc": {
+          "x": 101.5,
+          "y": 804.3
+        },
+        "store/rc": {
+          "x": 134.3,
+          "y": 804.3
+        },
+        "product": {
+          "x": 188.8,
+          "y": 804.3
+        },
+        "general": {
+          "x": 234.7,
+          "y": 804.3
+        }
+      },
+      "required": false
+    },
+    "office_dealer_name": {
+      "page": 2,
+      "x": 98.0,
+      "y": 747.3,
+      "max_width": 180,
+      "required": false
+    }
+  },
+  "language": "tamil",
+  "schema_version": 2,
+  "document_type": "TW_APPLICATION_FORM",
+  "mapping_version": "application-review-1",
+  "template_sha256": "12c543d7526b31c6672d335ded442dbc00d53da9b20b2c2b7c75363fd3bd7601",
+  "required_fields": []
+}

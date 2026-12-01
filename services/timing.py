@@ -1,0 +1,29 @@
+"""Request-local phase durations. The generation thread owns this context."""
+
+from contextlib import contextmanager
+from contextvars import ContextVar
+from time import perf_counter
+
+_active = ContextVar("pdf_timings", default=None)
+
+
+def timed_generation(generate, *args):
+    durations = {}
+    token = _active.set(durations)
+    try:
+        return generate(*args), durations
+    finally:
+        _active.reset(token)
+
+
+@contextmanager
+def phase(name):
+    start = perf_counter()
+    try:
+        yield
+    finally:
+        durations = _active.get()
+        if durations is not None:
+            durations[name] = round(
+                durations.get(name, 0) + (perf_counter() - start) * 1000, 2
+            )
