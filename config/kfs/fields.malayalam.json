@@ -435,6 +435,33 @@
       ],
       "required": true,
       "null_policy": "error"
+    },
+    "additional_processing_fee_label": {
+      "type": "textbox",
+      "page": 1,
+      "required": false,
+      "null_policy": "blank",
+      "overflow_policy": "error",
+      "rect": [
+        122.75,
+        759.85,
+        221.2,
+        773.48
+      ]
+    },
+    "other_charges": {
+      "type": "textbox",
+      "page": 1,
+      "required": false,
+      "null_policy": "blank",
+      "overflow_policy": "error",
+      "rect": [
+        273.8,
+        759.85,
+        346.7,
+        773.48
+      ],
+      "format": "currency"
     }
   },
   "required_fields": [
@@ -514,7 +541,7 @@
     ]
   },
   "schema_version": 2,
-  "mapping_version": "malayalam-original-review-1",
+  "mapping_version": "malayalam-original-review-1-additional-fee-v1",
   "template_sha256": "6bd591b2784a3ccc371e77c184bbd84e2974adacdccfd1b0b395dabb7c7d843e",
   "total_rule": "principal_plus_interest",
   "monthly_due_day": 4

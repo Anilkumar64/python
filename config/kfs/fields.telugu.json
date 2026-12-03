@@ -455,6 +455,33 @@
       ],
       "required": true,
       "null_policy": "error"
+    },
+    "additional_processing_fee_label": {
+      "type": "textbox",
+      "page": 1,
+      "required": false,
+      "null_policy": "blank",
+      "overflow_policy": "error",
+      "rect": [
+        163.5,
+        760.45,
+        221.2,
+        774.08
+      ]
+    },
+    "other_charges": {
+      "type": "textbox",
+      "page": 1,
+      "required": false,
+      "null_policy": "blank",
+      "overflow_policy": "error",
+      "rect": [
+        273.8,
+        760.45,
+        346.7,
+        774.08
+      ],
+      "format": "currency"
     }
   },
   "required_fields": [
@@ -534,7 +561,7 @@
     ]
   },
   "schema_version": 2,
-  "mapping_version": "telugu-original-review-1",
+  "mapping_version": "telugu-original-review-1-additional-fee-v1",
   "template_sha256": "b55c355e1ef079a61fbdcdd148b53f134a8f119838257330d4419ed13a3b34bc",
   "total_rule": "principal_plus_interest",
   "monthly_due_day": 4

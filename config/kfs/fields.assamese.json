@@ -455,6 +455,33 @@
       ],
       "required": true,
       "null_policy": "error"
+    },
+    "additional_processing_fee_label": {
+      "type": "textbox",
+      "page": 1,
+      "required": false,
+      "null_policy": "blank",
+      "overflow_policy": "error",
+      "rect": [
+        127.75,
+        717.45,
+        221.2,
+        730.95
+      ]
+    },
+    "other_charges": {
+      "type": "textbox",
+      "page": 1,
+      "required": false,
+      "null_policy": "blank",
+      "overflow_policy": "error",
+      "rect": [
+        273.63,
+        717.45,
+        346.7,
+        730.95
+      ],
+      "format": "currency"
     }
   },
   "required_fields": [
@@ -534,7 +561,7 @@
     ]
   },
   "schema_version": 2,
-  "mapping_version": "assamese-original-review-1",
+  "mapping_version": "assamese-original-review-1-additional-fee-v1",
   "template_sha256": "6740736610889322ad03fb3bd41d9f5456ccf3eede45e9fac623637ce722ddd6",
   "total_rule": "principal_plus_interest",
   "monthly_due_day": 4

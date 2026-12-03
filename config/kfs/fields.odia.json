@@ -455,6 +455,33 @@
       ],
       "required": true,
       "null_policy": "error"
+    },
+    "additional_processing_fee_label": {
+      "type": "textbox",
+      "page": 2,
+      "required": false,
+      "null_policy": "blank",
+      "overflow_policy": "error",
+      "rect": [
+        154.5,
+        278.95,
+        221.2,
+        292.45
+      ]
+    },
+    "other_charges": {
+      "type": "textbox",
+      "page": 2,
+      "required": false,
+      "null_policy": "blank",
+      "overflow_policy": "error",
+      "rect": [
+        287.8,
+        278.95,
+        353.5,
+        292.45
+      ],
+      "format": "currency"
     }
   },
   "required_fields": [
@@ -534,7 +561,7 @@
     ]
   },
   "schema_version": 2,
-  "mapping_version": "odia-original-review-1",
+  "mapping_version": "odia-original-review-1-additional-fee-v1",
   "template_sha256": "37ccc9480482b9dfe59129416787cf91ade0bdddd02eb10c665cc7f5d6da5c54",
   "total_rule": "principal_plus_interest",
   "monthly_due_day": 4

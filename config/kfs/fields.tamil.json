@@ -439,6 +439,33 @@
       ],
       "required": true,
       "null_policy": "error"
+    },
+    "additional_processing_fee_label": {
+      "type": "textbox",
+      "page": 2,
+      "required": false,
+      "null_policy": "blank",
+      "overflow_policy": "error",
+      "rect": [
+        131.75,
+        242.95,
+        221.2,
+        256.45
+      ]
+    },
+    "other_charges": {
+      "type": "textbox",
+      "page": 2,
+      "required": false,
+      "null_policy": "blank",
+      "overflow_policy": "error",
+      "rect": [
+        274.51,
+        242.95,
+        346.7,
+        256.45
+      ],
+      "format": "currency"
     }
   },
   "required_fields": [
@@ -518,7 +545,7 @@
     ]
   },
   "schema_version": 2,
-  "mapping_version": "tamil-original-review-1",
+  "mapping_version": "tamil-original-review-1-additional-fee-v1",
   "template_sha256": "d3ed3c328eb303674384ed943575146c0eec733bfc59662c97d4a700c118ef33",
   "total_rule": "principal_plus_interest",
   "monthly_due_day": 4

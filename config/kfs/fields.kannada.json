@@ -455,6 +455,33 @@
       ],
       "required": true,
       "null_policy": "error"
+    },
+    "additional_processing_fee_label": {
+      "type": "textbox",
+      "page": 1,
+      "required": false,
+      "null_policy": "blank",
+      "overflow_policy": "error",
+      "rect": [
+        157.5,
+        763.65,
+        221.2,
+        777.28
+      ]
+    },
+    "other_charges": {
+      "type": "textbox",
+      "page": 1,
+      "required": false,
+      "null_policy": "blank",
+      "overflow_policy": "error",
+      "rect": [
+        273.8,
+        763.65,
+        346.7,
+        777.28
+      ],
+      "format": "currency"
     }
   },
   "required_fields": [
@@ -534,7 +561,7 @@
     ]
   },
   "schema_version": 2,
-  "mapping_version": "kannada-original-review-1",
+  "mapping_version": "kannada-original-review-1-additional-fee-v1",
   "template_sha256": "5f39b51cff3fabc4e5065ff60c5be05e116613201e6dbef5ab87dd325856f2df",
   "total_rule": "principal_plus_interest",
   "monthly_due_day": 4

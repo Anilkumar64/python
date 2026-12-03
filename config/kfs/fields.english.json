@@ -448,6 +448,33 @@
         346.4499816894531
       ],
       "required": false
+    },
+    "additional_processing_fee_label": {
+      "type": "textbox",
+      "page": 2,
+      "required": false,
+      "null_policy": "blank",
+      "overflow_policy": "error",
+      "rect": [
+        136.25,
+        132.3,
+        221.29,
+        146.26
+      ]
+    },
+    "other_charges": {
+      "type": "textbox",
+      "page": 2,
+      "required": false,
+      "null_policy": "blank",
+      "overflow_policy": "error",
+      "rect": [
+        274.03,
+        132.3,
+        346.79,
+        146.26
+      ],
+      "format": "currency"
     }
   },
   "required_fields": [
@@ -527,7 +554,7 @@
     ]
   },
   "schema_version": 2,
-  "mapping_version": "english-original-candidate-1",
+  "mapping_version": "english-original-candidate-1-additional-fee-v1",
   "template_sha256": "e2a4a112f71e5fdfcf68832bfb3917b1716543c714c00c11d3d54c5c2cf881f0",
   "total_rule": "principal_plus_interest",
   "monthly_due_day": 4

@@ -1,6 +1,11 @@
 """Translate Salesforce document envelopes into the existing validated request models."""
 
-from models.kfs_schema import money_input
+from datetime import datetime
+from decimal import Decimal, ROUND_HALF_UP
+from pydantic import TypeAdapter, ValidationError
+import re
+
+from models.kfs_schema import Amount, money_input
 from services.errors import DocumentError
 from settings import MAX_KFS_ROWS
 
@@ -220,9 +225,118 @@ def amount(value):
         ) from None
 
 
-def kfs(body, trace_id):
+def to_date(value):
+    """Preserve the calendar day supplied by Salesforce, including for offsets."""
+    if not isinstance(value, str):
+        return value
+    try:
+        if re.fullmatch(r"[0-9]{1,2}/[0-9]{1,2}/[0-9]{4}", value):
+            day = datetime.strptime(value, "%d/%m/%Y")
+        elif re.fullmatch(r"[0-9]{2}-[0-9]{2}-[0-9]{4}", value):
+            day = datetime.strptime(value, "%d-%m-%Y")
+        elif re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+            day = datetime.strptime(value, "%Y-%m-%d")
+        elif re.fullmatch(
+            r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}"
+            r"(?:\.[0-9]{1,6})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])", value
+        ):
+            day = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        else:
+            return value
+    except ValueError:
+        return value
+    return f"{day.day:02}/{day.month:02}/{day.year:04}"
+
+
+def clean_text(value):
+    if not isinstance(value, str):
+        return value
+    return " ".join(re.sub(r"<\s*br\s*/?\s*>", " ", value, flags=re.I).split())
+
+
+FEE_ITEMS = ("processingFee", "documentCharges", "hdfcInsurance", "aigInsurance", "cppInsurance")
+PAISE = Decimal("0.01")
+CURRENCY = TypeAdapter(Amount)
+
+
+def fee_amount(value):
+    try:
+        return CURRENCY.validate_python(amount(value))
+    except ValidationError:
+        raise DocumentError("INVALID_FINANCIAL_DATA", "Invalid Salesforce amount.") from None
+
+
+def additional_fee_disclosures(body, data):
+    fees = get(body, "feeAndCharges")
+    gross = scalar(fees, "additionalProcessingFee.grossAmount")
+    net = scalar(fees, "additionalProcessingFee.amountExcludingGST")
+    for key, item in (fees or {}).items():
+        if key in (*FEE_ITEMS, "additionalProcessingFee") or not isinstance(item, dict):
+            continue
+        if any(item.get(field) is not None and amount(item[field]) != 0
+               for field in ("grossAmount", "amountExcludingGST")):
+            raise DocumentError("UNMAPPED_DISCLOSURE", "Unmapped itemized fee.")
+    if all(v is None or amount(v) == 0 for v in (gross, net)):
+        return
+    if gross is None or net is None:
+        invalid("Supply both gross and tax-exclusive additional processing fees.")
+    gross = fee_amount(gross)
+    raw_net = amount(net)
+    if raw_net <= 0 or gross < raw_net:
+        invalid("Inconsistent additional processing fee amounts.")
+    printed_net = fee_amount(raw_net.quantize(PAISE, rounding=ROUND_HALF_UP))
+    if not printed_net:
+        invalid("Additional processing fee is below display precision.")
+    rate = scalar(fees, "gstRate")
+    if rate is not None:
+        rate = amount(rate)
+        if not 0 <= rate <= 100 or (raw_net * (1 + rate / 100)).quantize(
+            PAISE, rounding=ROUND_HALF_UP
+        ) != gross:
+            invalid("Additional processing fee differs from its gross amount and GST rate.")
+    data["other_charges"] = printed_net
+    data["additional_processing_fee_label"] = "Addl. processing fee"
+    known_tax = gross - printed_net
+    supplied_tax = data.get("total_gst")
+    for item in FEE_ITEMS:
+        item_net = scalar(fees, item + ".amountExcludingGST")
+        item_gross = scalar(fees, item + ".grossAmount")
+        if item_gross is None:
+            if item_net is not None and amount(item_net) != 0 and supplied_tax is None:
+                invalid("Supply total GST or gross and net itemized fees.")
+            continue
+        net_amount = fee_amount(item_net)
+        gross_amount = fee_amount(item_gross)
+        if gross_amount < net_amount:
+            invalid("Gross fee is below its tax-exclusive amount.")
+        known_tax += gross_amount - net_amount
+    if supplied_tax is None:
+        data["total_gst"] = known_tax
+    elif fee_amount(supplied_tax) < known_tax:
+        invalid("Total GST is below the itemized fee taxes.")
+
+
+def malayalam_address(text, address):
+    """Repair a duplicated Salesforce address prefix only when its parts agree."""
+    if not isinstance(text, str):
+        return text
+    first, second, landmark = (
+        clean_text(address.get(key)) for key in ("addressLine1", "addressLine2", "landmark")
+    )
+    if not all(isinstance(part, str) and part for part in (first, second, landmark)):
+        return text
+    if first.casefold() != second.casefold():
+        return text
+    line = re.escape(first)
+    prefix = rf"^({line})(?:[ ,]+{line})+[ ,]*(?={re.escape(landmark)}(?:[ ,]|$))"
+    return re.sub(prefix, r"\1, ", text, count=1, flags=re.IGNORECASE)
+
+
+def kfs(body, trace_id, language):
     for path, expected in (
         ("metadata.currency", "INR"),
+        ("metadata.curr", "INR"),
+        ("repaymentSchedule.curr", "INR"),
         ("repaymentSchedule.currency", "INR"),
         ("loanDetails.repaymentFrequency", "Monthly"),
         ("loanDetails.interestRateType", "Fixed"),
@@ -235,24 +349,12 @@ def kfs(body, trace_id):
     due_day = scalar(body, "loanDetails.repaymentDueDay")
     if due_day is not None and (type(due_day) is not int or due_day != 4):
         invalid("Repayment due day differs from the printed KFS cycle.")
-    for path in (
-        "feeAndCharges.additionalProcessingFee.amountExcludingGST",
-        "feeAndCharges.additionalProcessingFee.grossAmount",
-        "aprCalculation.additionalAnnualPercentageRate",
-    ):
-        value = scalar(body, path)
-        if value is not None and amount(value) != 0:
-            raise DocumentError(
-                "UNMAPPED_DISCLOSURE",
-                "The KFS mapping has no separate field for the additional fee or APR.",
-            )
-    for fee in (
-        "processingFee",
-        "cppInsurance",
-        "hdfcInsurance",
-        "aigInsurance",
-        "documentCharges",
-    ):
+    additional_apr = scalar(body, "aprCalculation.additionalAnnualPercentageRate")
+    if additional_apr is not None and amount(additional_apr) != 0:
+        raise DocumentError(
+            "UNMAPPED_DISCLOSURE", "The KFS mapping has no separate field for the additional fee or APR."
+        )
+    for fee in FEE_ITEMS:
         obj = get(body, "feeAndCharges." + fee)
         if (
             scalar(obj, "grossAmount") is not None
@@ -260,6 +362,16 @@ def kfs(body, trace_id):
         ):
             invalid("Supply the tax-exclusive fee for the printed KFS.")
     data = fields(body, KFS)
+    additional_fee_disclosures(body, data)
+    account_name = scalar(body, "borrowerDetails.accountName")
+    if account_name is not None and (not isinstance(account_name, str) or account_name.strip()):
+        data["borrower_name"] = account_name
+    if "borrower_address" in data:
+        data["borrower_address"] = clean_text(data["borrower_address"])
+        if language == "malayalam":
+            data["borrower_address"] = malayalam_address(
+                data["borrower_address"], get(body, "borrowerDetails.residentialAddress")
+            )
     if not data.get("borrower_address"):
         address = joined(
             get(body, "borrowerDetails.residentialAddress"),
@@ -267,7 +379,7 @@ def kfs(body, trace_id):
             ", ",
         )
         if address:
-            data["borrower_address"] = address
+            data["borrower_address"] = clean_text(address)
     for key, path in (
         ("sanctioned_loan_amount", "applicationDetails.approvedLoanAmount"),
         ("annual_percentage_rate", "aprCalculation.annualPercentageRate"),
@@ -295,6 +407,9 @@ def kfs(body, trace_id):
         section = get(body, parent)
         if isinstance(section, dict) and leaf in section:
             data.setdefault(key, scalar(section, leaf))
+    for key in ("date_of_kfs", "schedule_as_of_date"):
+        if key in data:
+            data[key] = to_date(data[key])
     rows = [
         {target: scalar(row, source) for target, source in ROW.items() if source in row}
         for row in items(body, "repaymentSchedule.installments", MAX_KFS_ROWS)
@@ -304,6 +419,8 @@ def kfs(body, trace_id):
             "INVALID_REPAYMENT_SCHEDULE",
             "Supply all six instalment keys; pending cell values may be null.",
         )
+    for row in rows:
+        row["date"] = to_date(row["date"])
     for total_key, row_key in (
         ("totalPrincipal", "principal"),
         ("totalInterest", "interest"),
@@ -351,6 +468,7 @@ def normalize(body, query_language, trace_id):
             query_language,
             body.get("language"),
             scalar(body, section + ".language"),
+            scalar(body, "metadata.PreferredLanguage") if is_kfs else None,
         )
         if v is not None
     ]
@@ -362,7 +480,7 @@ def normalize(body, query_language, trace_id):
         raise DocumentError(
             "UNSUPPORTED_LANGUAGE", "Supply one requested PDF language."
         )
-    result = kfs(body, trace_id) if is_kfs else application(body)
+    result = kfs(body, trace_id, languages[0].strip().lower()) if is_kfs else application(body)
     return {
         **result,
         "language": languages[0],

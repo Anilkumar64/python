@@ -455,6 +455,33 @@
       ],
       "required": true,
       "null_policy": "error"
+    },
+    "additional_processing_fee_label": {
+      "type": "textbox",
+      "page": 2,
+      "required": false,
+      "null_policy": "blank",
+      "overflow_policy": "error",
+      "rect": [
+        160.0,
+        240.75,
+        221.2,
+        254.25
+      ]
+    },
+    "other_charges": {
+      "type": "textbox",
+      "page": 2,
+      "required": false,
+      "null_policy": "blank",
+      "overflow_policy": "error",
+      "rect": [
+        274.55,
+        240.75,
+        346.7,
+        254.25
+      ],
+      "format": "currency"
     }
   },
   "required_fields": [
@@ -534,7 +561,7 @@
     ]
   },
   "schema_version": 2,
-  "mapping_version": "gujarati-original-review-1",
+  "mapping_version": "gujarati-original-review-1-additional-fee-v1",
   "template_sha256": "946e40efb4aa798d300e3f02e8564b7e0de7ba4bf198a423ece65949472de0b2",
   "total_rule": "principal_plus_interest",
   "monthly_due_day": 4
