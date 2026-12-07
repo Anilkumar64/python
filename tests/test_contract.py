@@ -13,7 +13,9 @@ import time
 from fastapi.testclient import TestClient
 import pytest
 
+from settings import MAX_REQUEST_BYTES
 import main
+from api import generation, lifecycle
 from services.audit import DatabaseSink, signature
 from services.errors import DocumentError
 from services.health import Health
@@ -29,14 +31,14 @@ def send(client, endpoint="/generate-pdf"):
 
 def test_overlapping_requests(client, monkeypatch):
     started, finish = threading.Event(), threading.Event()
-    original = main.route_and_generate
+    original = generation.route_and_generate
 
     def slow(*args):
         started.set()
         assert finish.wait(5)
         return original(*args)
 
-    monkeypatch.setattr(main, "route_and_generate", slow)
+    monkeypatch.setattr(generation, "route_and_generate", slow)
     with ThreadPoolExecutor(max_workers=1) as pool:
         first = pool.submit(send, client)
         try:
@@ -45,7 +47,7 @@ def test_overlapping_requests(client, monkeypatch):
             async def forbidden(request):
                 pytest.fail("Busy request read the body")
 
-            monkeypatch.setattr(main, "read_body", forbidden)
+            monkeypatch.setattr(generation, "read_body", forbidden)
             busy = client.post("/generate-pdf-base64", content=b"invalid")
             assert (
                 busy.status_code == 503 and busy.json()["errorCode"] == "SERVICE_BUSY"
@@ -55,7 +57,7 @@ def test_overlapping_requests(client, monkeypatch):
         finally:
             finish.set()
         assert first.result().status_code == 200
-    assert not main.generation_lock.locked()
+    assert not generation.generation_lock.locked()
 
 
 @pytest.mark.parametrize(
@@ -82,7 +84,7 @@ def test_overlapping_requests(client, monkeypatch):
 def test_validation(client, code, body, status):
     response = client.post("/generate-pdf", json=body)
     assert (response.status_code, response.json()["errorCode"]) == (status, code)
-    assert not main.generation_lock.locked()
+    assert not generation.generation_lock.locked()
 
 
 def test_protection(client):
@@ -95,7 +97,7 @@ def test_protection(client):
         and response.json()["errorCode"] == "AUTHENTICATION_FAILED"
     )
     response = client.post(
-        "/generate-pdf", headers={"Content-Length": str(1 + main.MAX_REQUEST_BYTES)}
+        "/generate-pdf", headers={"Content-Length": str(1 + MAX_REQUEST_BYTES)}
     )
     assert (
         response.status_code == 413
@@ -128,16 +130,19 @@ def test_document_rejection(client, code):
 
 
 @pytest.mark.parametrize("code", ["PDF_GENERATION_FAILED", "PDF_VALIDATION_FAILED"])
-def test_render_failure(client, monkeypatch, code):
+def test_render_failure(client, monkeypatch, code, caplog):
     def fail(*args):
         if code == "PDF_GENERATION_FAILED":
-            raise RuntimeError
+            raise RuntimeError("private payload value")
         raise DocumentError(code, "Output failed", 500)
 
-    monkeypatch.setattr(main, "route_and_generate", fail)
+    monkeypatch.setattr(generation, "route_and_generate", fail)
     response = send(client)
     assert response.status_code == 500 and response.json()["errorCode"] == code
-    assert not main.generation_lock.locked()
+    records = [json.loads(record.message) for record in caplog.records if "generation_error" in record.message]
+    assert any(record["trace_id"] == response.headers["x-trace-id"] and record["error_code"] == code and record["frames"] for record in records)
+    assert "private payload value" not in caplog.text
+    assert not generation.generation_lock.locked()
 
 
 def test_audit_failure(client, monkeypatch):
@@ -155,7 +160,7 @@ def test_audit_failure(client, monkeypatch):
     assert (
         client.post("/generate-pdf", json={}).json()["errorCode"] == "INVALID_REQUEST"
     )
-    assert not main.generation_lock.locked()
+    assert not generation.generation_lock.locked()
 
 
 def test_event(client):
@@ -284,9 +289,10 @@ def test_health_reasons(client, monkeypatch, caplog, reason, tmp_path):
 def test_watchdog(tmp_path):
     script = """
 import main,time
+from api import generation
 from fastapi.testclient import TestClient
 from pathlib import Path
-main.route_and_generate=lambda *args:time.sleep(15)
+generation.route_and_generate=lambda *args:time.sleep(15)
 with TestClient(main.app) as client:
     client.post('/generate-pdf?language=hindi',content=Path('tests/fixtures/application-full.json').read_bytes())
 """
@@ -401,13 +407,13 @@ def test_audit_off(monkeypatch, approved_root, tmp_path, mode):
     if mode == "0":
         monkeypatch.setenv("PDF_AUDIT_DB", str(path))
         monkeypatch.setenv("PDF_AUDIT_RETENTION_DAYS", "unused")
-    monkeypatch.setattr(main, "TemplateManager", lambda: TemplateManager(approved_root))
+    monkeypatch.setattr(lifecycle, "TemplateManager", lambda: TemplateManager(approved_root))
 
     def unexpected(*args):
         pytest.fail("Disabled audit attempted initialization or signing")
 
-    monkeypatch.setattr(main, "configured_sink", unexpected)
-    monkeypatch.setattr(main, "signature", unexpected)
+    monkeypatch.setattr(lifecycle, "configured_sink", unexpected)
+    monkeypatch.setattr(generation, "signature", unexpected)
     with TestClient(main.app) as api:
         assert api.get("/health").status_code == 200
         assert api.post("/generate-pdf", json={}).status_code == 401

@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 import pymupdf as fitz
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-from models.salesforce_payload import to_date
+from adapters.salesforce_payload import to_date
 from services.errors import DocumentError
 
 MARK_FONT = Path(__file__).resolve().parents[1] / "config/TW_Digital_Application_Form/fonts/ApplicationMarks.ttf"

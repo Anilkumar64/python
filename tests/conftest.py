@@ -9,6 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import main
+from api import lifecycle
 from services.template_manager import TemplateManager
 
 
@@ -41,6 +42,6 @@ def client(tmp_path_factory, approved_root):
         env.delenv("PDF_AUDIT_DB_URL", raising=False)
         env.setenv("PDF_AUDIT_DB", str(tmp_path_factory.mktemp("audit") / "events.db"))
         env.setenv("PDF_AUDIT_HMAC_KEY", "x" * 32)
-        env.setattr(main, "TemplateManager", lambda: TemplateManager(approved_root))
+        env.setattr(lifecycle, "TemplateManager", lambda: TemplateManager(approved_root))
         with TestClient(main.app, headers={"X-API-Key": "test"}) as api:
             yield api

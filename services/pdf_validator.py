@@ -1,5 +1,7 @@
 """Validate the serialized output using expected values and page-local evidence."""
 
+from core.formatting import format_currency
+
 from services.timing import phase
 from dataclasses import dataclass, field
 import hashlib
@@ -181,7 +183,7 @@ def validate_output(
                     check(
                         cells[2:]
                         == [
-                            "NA" if amount is None else format(amount, ",.2f")
+                            "NA" if amount is None else format_currency(amount)
                             for amount in amounts
                         ]
                     )

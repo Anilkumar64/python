@@ -21,6 +21,6 @@ jobs:
       - run: pip install --require-hashes -r requirements.lock
       - run: pip install ruff pytest pytest-cov httpx pip-audit
       - run: ruff check .
-      - run: python -m pytest --cov=main --cov=settings --cov=models --cov=services tests
+      - run: python -m pytest --cov=core --cov=adapters --cov=api --cov=main --cov=settings --cov=models --cov=services tests
       - run: pip-audit -r requirements.lock
       - run: docker build -t pdf-service .

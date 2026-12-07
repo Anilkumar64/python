@@ -9,6 +9,10 @@ python server.py
 
 The launcher starts Gunicorn with the Uvicorn worker class. It binds to HOST and PORT, recycles workers after MAX_REQUESTS plus random MAX_REQUESTS_JITTER, and applies GRACEFUL_SHUTDOWN_SECONDS during shutdown. Set HOST to 127.0.0.1 for loopback testing. Each admitted request owns its worker's generation lock from body read through audit. An overlapping request receives HTTP 503 and Retry-After of one second. A deadline kills the worker and closes the request. Gunicorn also monitors worker heartbeats if a native call stalls the interpreter.
 
+## Service layout
+
+Gunicorn loads `main:app`. The routes delegate request parsing and Salesforce validation to `api/validation.py`, generation and response auditing to `api/generation.py`, and worker startup and shutdown to `api/lifecycle.py`. Document schemas live in `models/`. Salesforce translation lives in `adapters/`. The adapter and renderer share the versioned product rules in `config/kfs_product.json`; language-specific mappings provide the PDF coordinates and labels. Review printed template wording whenever changing the product terms. Reissue calibration receipts for changed language mappings when approvals are enabled. PDF rendering, template selection, audit storage, and health checks live in `services/`. The Docker image packages both the language-specific field maps in `config/` and the PDFs in `templates/`.
+
 ## Configuration
 
 - Set APP_ENV to production. Supply a printable PDF_API_KEY. PDF auditing defaults to off (PDF_AUDIT_ENABLED=0). To resume generation auditing, set PDF_AUDIT_ENABLED=1 and supply an independent PDF_AUDIT_HMAC_KEY of at least 32 UTF-8 bytes. PDF_AUDIT_KEY_ID defaults to v1. Rotate the key and its ID together and retain previous verification keys securely.

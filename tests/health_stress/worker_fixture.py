@@ -10,6 +10,7 @@ import struct
 from time import monotonic
 
 import main
+from api import generation, lifecycle
 from services.template_manager import TemplateManager
 
 ROOT = Path(os.environ["STRESS_ROOT"])
@@ -33,8 +34,8 @@ def manager():
     return value
 
 
-main.TemplateManager = manager
-generate = main.route_and_generate
+lifecycle.TemplateManager = manager
+generate = generation.route_and_generate
 
 
 def render(*args):
@@ -46,7 +47,7 @@ def render(*args):
     return generate(*args)
 
 
-main.route_and_generate = render
+generation.route_and_generate = render
 app = main.app
 original = app.router.lifespan_context
 

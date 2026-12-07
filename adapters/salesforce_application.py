@@ -1,7 +1,7 @@
 from datetime import datetime
 
 
-from models.salesforce_common import invalid, get, scalar, fields, joined, items
+from adapters.salesforce_common import invalid, get, scalar, fields, joined, items
 
 APPLICATION = {
     "case_id": "application.caseId",

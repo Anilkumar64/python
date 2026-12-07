@@ -626,6 +626,5 @@
   "schema_version": 2,
   "mapping_version": "gujarati-original-review-1-additional-fee-v1-apr-center-v1-disclosure-center-v1-charge-center-v1-schedule-center-v1-consent-v1-bold-rows-v1-prepared-regular-consent",
   "template_sha256": "7347172cbd9781146116741bcfaea28cbfabbb2a72874d8be25bf9a37dbb0439",
-  "total_rule": "principal_plus_interest",
-  "monthly_due_day": 4
+  "total_rule": "principal_plus_interest"
 }

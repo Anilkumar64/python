@@ -9,46 +9,12 @@ from services.errors import DocumentError
 from settings import MAX_KFS_ROWS
 
 
-from models.salesforce_common import invalid, get, scalar, fields, joined, items
+from adapters.salesforce_common import invalid, get, scalar, fields, joined, items
 
-KFS = {
-    "borrower_name": "borrowerDetails.applicantName",
-    "borrower_address": "borrowerDetails.residentialAddress.fullAddress",
-    "borrower_constitution": "borrowerDetails.accountRecordType",
-    "otp_consent_datetime": "customerAcceptance.otpConsentDateTime",
-    "consent_ip_address": "customerAcceptance.ipAddress",
-    "consent_mobile_number": "customerAcceptance.mobileNumber",
-    "date_of_kfs": "metadata.generatedDate",
-    "webtop_no": "metadata.webtopId",
-    "sanctioned_loan_amount": "loanDetails.loanAmount",
-    "interest_rate": "loanDetails.interestRate",
-    "epi_amount": "loanDetails.emiAmount",
-    "annual_percentage_rate": "loanDetails.annualPercentageRate",
-    "schedule_as_of_date": "repaymentSchedule.scheduleAsOfDate",
-    "number_of_epis": "repaymentSchedule.totalInstallments",
-    "processing_fee": "feeAndCharges.processingFee.amountExcludingGST",
-    "documentation_charges": "feeAndCharges.documentCharges.amountExcludingGST",
-    "cpp_charges": "feeAndCharges.cppInsurance.amountExcludingGST",
-    "hdfc_life_insurance": "feeAndCharges.hdfcInsurance.amountExcludingGST",
-    "tata_aig_insurance": "feeAndCharges.aigInsurance.amountExcludingGST",
-    "stamp_duty": "feeAndCharges.stampCharges.amount",
-    "total_fees_payable": "feeAndCharges.feeChargesPayable",
-    "fees_payable_to_tcl": "feeAndCharges.payableToTCL",
-    "fees_payable_to_third_party": "feeAndCharges.payableToThirdPartyToTCL",
-    "total_gst": "feeAndCharges.feeChargesGST",
-    "net_disbursed_amount": "loanDetails.netDisbursementAmount",
-    "total_interest_amount": "loanDetails.totalInterest",
-    "total_amount_to_be_paid": "loanDetails.totalRepaymentAmount",
-    "broken_period_interest": "loanDetails.brokenPeriodInterest",
-}
-ROW = {
-    "installment_no": "installmentNumber",
-    "date": "dueDate",
-    "outstanding_principal": "openingPrincipal",
-    "principal": "principalAmount",
-    "interest": "interestAmount",
-    "total": "installmentAmount",
-}
+from core.kfs_product import PRODUCT
+
+KFS = PRODUCT.fields
+ROW = PRODUCT.repayment_fields
 
 
 def amount(value):
@@ -147,7 +113,7 @@ def additional_fee_disclosures(body, data):
     elif abs(gross) < abs(raw_net):
         invalid("Inconsistent additional processing fee amounts.")
     data["other_charges"] = printed_net
-    data["additional_processing_fee_label"] = "Addl. processing fee"
+    data["additional_processing_fee_label"] = PRODUCT.additional_processing_fee_label
     known_tax = gross - printed_net
     supplied_tax = data.get("total_gst")
     for item in FEE_ITEMS:
@@ -239,12 +205,12 @@ def co_borrower_disclosures(body, language):
 
 def kfs(body, trace_id, language):
     for path, expected in (
-        ("metadata.currency", "INR"),
-        ("metadata.curr", "INR"),
-        ("repaymentSchedule.curr", "INR"),
-        ("repaymentSchedule.currency", "INR"),
-        ("loanDetails.repaymentFrequency", "Monthly"),
-        ("loanDetails.interestRateType", "Fixed"),
+        ("metadata.currency", PRODUCT.terms.currency),
+        ("metadata.curr", PRODUCT.terms.currency),
+        ("repaymentSchedule.curr", PRODUCT.terms.currency),
+        ("repaymentSchedule.currency", PRODUCT.terms.currency),
+        ("loanDetails.repaymentFrequency", PRODUCT.terms.frequency),
+        ("loanDetails.interestRateType", PRODUCT.terms.rate_type),
     ):
         supplied = scalar(body, path)
         if supplied is not None and (
@@ -252,7 +218,7 @@ def kfs(body, trace_id, language):
         ):
             invalid("The supplied product terms differ from the printed KFS terms.")
     due_day = scalar(body, "loanDetails.repaymentDueDay")
-    if due_day is not None and (type(due_day) is not int or due_day != 4):
+    if due_day is not None and (type(due_day) is not int or due_day != PRODUCT.terms.monthly_due_day):
         invalid("Repayment due day differs from the printed KFS cycle.")
     additional_apr = scalar(body, "aprCalculation.additionalAnnualPercentageRate")
     if additional_apr is not None and amount(additional_apr) != 0:

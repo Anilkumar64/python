@@ -1,6 +1,7 @@
 """Compose approved vector regions and validated Salesforce data in request-local documents."""
 
 import pymupdf as fitz
+from core.kfs_product import PRODUCT
 from models.kfs_schema import SalesforceKfsRequest
 from services.timing import phase
 from services.errors import DocumentError
@@ -128,7 +129,7 @@ def _compose_repayment_schedule(doc, original, rows, table, manifest, note_field
 def fill_kfs(req, templates):
     source, mapping = templates.resolve("TW_KFS", req.language)
     req.check_balances(
-        mapping["balance_rule"], mapping["total_rule"], mapping.get("monthly_due_day")
+        mapping["balance_rule"], mapping["total_rule"], PRODUCT.terms.monthly_due_day
     )
     manifest = Manifest()
     table = mapping["repayment_table"]

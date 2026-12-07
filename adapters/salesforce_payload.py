@@ -1,7 +1,7 @@
 from services.errors import DocumentError
-from models.salesforce_common import scalar, invalid
-from models.salesforce_application import application
-from models.salesforce_kfs import kfs, clean_text as clean_text, to_date as to_date
+from adapters.salesforce_common import scalar, invalid
+from adapters.salesforce_application import application
+from adapters.salesforce_kfs import kfs, clean_text as clean_text, to_date as to_date
 
 
 def normalize(body, query_language, trace_id):

@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "terms": {
+    "currency": "INR",
+    "frequency": "Monthly",
+    "rate_type": "Fixed",
+    "monthly_due_day": 4
+  },
+  "fields": {
+    "borrower_name": "borrowerDetails.applicantName",
+    "borrower_address": "borrowerDetails.residentialAddress.fullAddress",
+    "borrower_constitution": "borrowerDetails.accountRecordType",
+    "otp_consent_datetime": "customerAcceptance.otpConsentDateTime",
+    "consent_ip_address": "customerAcceptance.ipAddress",
+    "consent_mobile_number": "customerAcceptance.mobileNumber",
+    "date_of_kfs": "metadata.generatedDate",
+    "webtop_no": "metadata.webtopId",
+    "sanctioned_loan_amount": "loanDetails.loanAmount",
+    "interest_rate": "loanDetails.interestRate",
+    "epi_amount": "loanDetails.emiAmount",
+    "annual_percentage_rate": "loanDetails.annualPercentageRate",
+    "schedule_as_of_date": "repaymentSchedule.scheduleAsOfDate",
+    "number_of_epis": "repaymentSchedule.totalInstallments",
+    "processing_fee": "feeAndCharges.processingFee.amountExcludingGST",
+    "documentation_charges": "feeAndCharges.documentCharges.amountExcludingGST",
+    "cpp_charges": "feeAndCharges.cppInsurance.amountExcludingGST",
+    "hdfc_life_insurance": "feeAndCharges.hdfcInsurance.amountExcludingGST",
+    "tata_aig_insurance": "feeAndCharges.aigInsurance.amountExcludingGST",
+    "stamp_duty": "feeAndCharges.stampCharges.amount",
+    "total_fees_payable": "feeAndCharges.feeChargesPayable",
+    "fees_payable_to_tcl": "feeAndCharges.payableToTCL",
+    "fees_payable_to_third_party": "feeAndCharges.payableToThirdPartyToTCL",
+    "total_gst": "feeAndCharges.feeChargesGST",
+    "net_disbursed_amount": "loanDetails.netDisbursementAmount",
+    "total_interest_amount": "loanDetails.totalInterest",
+    "total_amount_to_be_paid": "loanDetails.totalRepaymentAmount",
+    "broken_period_interest": "loanDetails.brokenPeriodInterest"
+  },
+  "repayment_fields": {
+    "installment_no": "installmentNumber",
+    "date": "dueDate",
+    "outstanding_principal": "openingPrincipal",
+    "principal": "principalAmount",
+    "interest": "interestAmount",
+    "total": "installmentAmount"
+  },
+  "additional_processing_fee_label": "Addl. processing fee"
+}

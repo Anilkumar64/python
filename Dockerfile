@@ -7,6 +7,9 @@ FROM base
 WORKDIR /app
 COPY --from=builder /opt/venv /opt/venv
 COPY main.py server.py settings.py ./
+COPY adapters/ ./adapters/
+COPY core/ ./core/
+COPY api/ ./api/
 COPY models/ ./models/
 COPY services/ ./services/
 COPY config/ ./config/

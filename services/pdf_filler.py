@@ -1,5 +1,6 @@
 """Static overlays on the original pages. All coordinates are in PDF points."""
 
+from core.formatting import format_currency
 from services.timing import phase
 from services import application_script
 from services.application_layout import MARK_FONT, prepare_application, render_photos
@@ -15,7 +16,7 @@ from services.pdf_validator import Entry, Manifest, validate_output
 CURRENCY = TypeAdapter(Amount)
 
 def display(value, financial=False):
-    if isinstance(value, bool) and financial:
+    if isinstance(value, bool):
         return "Yes" if value else "No"
     if isinstance(value, Decimal):
         return (
@@ -54,7 +55,7 @@ def populate(doc, mapping, data, manifest, financial=False):
                     raise DocumentError(
                         "INVALID_FINANCIAL_DATA", f"Invalid currency in {key}."
                     ) from None
-                text = format(amount, ",.2f")
+                text = format_currency(amount)
         if (
             required
             and financial
@@ -77,7 +78,7 @@ def populate(doc, mapping, data, manifest, financial=False):
             style["fontfile"] = str(MARK_FONT)
         typ = spec["type"]
         if typ == "checkbox":
-            option = text.lower()
+            option = str(value).strip().lower() if isinstance(value, bool) and not financial else text.lower()
             if (
                 key in ("gender", "co_applicant_gender")
                 and option == "other"

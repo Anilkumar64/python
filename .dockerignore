@@ -4,6 +4,13 @@
 !main.py
 !server.py
 !settings.py
+!adapters/
+!adapters/*.py
+!core/
+!core/*.py
+!config/kfs_product.json
+!api/
+!api/*.py
 !models/
 !models/*.py
 !services/

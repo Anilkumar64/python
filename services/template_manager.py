@@ -224,12 +224,6 @@ def validate_mapping(mapping, document, kind, language):
             {"borrower_name", "sanctioned_loan_amount"} <= set(required),
             "required_fields must include borrower_name and sanctioned_loan_amount",
         )
-        if "monthly_due_day" in mapping:
-            require(
-                type(mapping["monthly_due_day"]) is int
-                and 1 <= mapping["monthly_due_day"] <= 31,
-                "monthly_due_day must be an integer from 1 to 31",
-            )
         require(
             mapping["total_rule"] in ("principal_plus_interest", "supplied_total"),
             "Unsupported total_rule",

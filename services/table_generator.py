@@ -1,5 +1,7 @@
 """A six-cell row is atomic. Amounts and dates never wrap or cross a column."""
 
+from core.formatting import format_currency
+
 from services.timing import phase
 from decimal import Decimal
 from io import BytesIO
@@ -24,7 +26,7 @@ def build_schedule_rows(schedule, columns):
             elif key in ("date", "installment_no"):
                 cells.append(str(value))
             else:
-                cells.append(format(Decimal(value), ",.2f"))
+                cells.append(format_currency(Decimal(value)))
         rows.append(cells)
     return rows
 
