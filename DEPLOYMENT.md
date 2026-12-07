@@ -15,7 +15,7 @@ The launcher starts Gunicorn with the Uvicorn worker class. It binds to HOST and
 - With auditing enabled, supply PDF_AUDIT_DB_URL for PostgreSQL across replicas. Alternatively, supply PDF_AUDIT_DB as a path on a persistent single-host volume writable by the service UID. PostgreSQL takes precedence when both are set. PDF_AUDIT_RETENTION_DAYS defaults to 90. Workers apply retention at startup.
 - PDF_SERVICE_RELEASE identifies the deployment. RENDER_GIT_COMMIT supplies a fallback. MAX_REQUEST_BYTES, MAX_PDF_BYTES, MAX_DATA_KEYS and MAX_KFS_ROWS limit the accepted work. GENERATION_TIMEOUT_SECONDS defaults to 30.
 - WEB_CONCURRENCY defaults to one process. MAX_REQUESTS defaults to 500 and MAX_REQUESTS_JITTER to 50. GRACEFUL_SHUTDOWN_SECONDS defaults to 45. The launcher accepts HOST and PORT. The full example is in .env.example.
-- Local tests may use APP_ENV=development and REQUIRE_TEMPLATE_APPROVAL=0 with synthetic data. ALLOW_UNAUTHENTICATED_DEV=1 enables local unauthenticated testing. Production always requires authentication and verification.
+- REQUIRE_TEMPLATE_APPROVAL defaults to 0. Packaged PDF and mapping checks still run. If a receipt exists, its reviewer, hashes and expiry must validate. Set REQUIRE_TEMPLATE_APPROVAL=1 to require a receipt for every served edition. ALLOW_UNAUTHENTICATED_DEV=1 enables local unauthenticated testing. Production always requires authentication and verification.
 
 ## Template release
 

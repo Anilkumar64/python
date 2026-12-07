@@ -346,10 +346,10 @@ class TemplateManager:
         self.expires = {}
         self.fingerprints = {}
         self.wall_now = lambda: datetime.now(UTC)
-        self.dev_bypass = (
-            os.getenv("APP_ENV") == "development"
-            and os.getenv("REQUIRE_TEMPLATE_APPROVAL") == "0"
-        )
+        policy = os.getenv("REQUIRE_TEMPLATE_APPROVAL", "0")
+        if policy not in {"0", "1"}:
+            raise ValueError("REQUIRE_TEMPLATE_APPROVAL must be 0 or 1")
+        self.require_approval = policy == "1"
         self.versions = {}
         self.validated_pairs = {}
         self._details = {}
@@ -442,7 +442,7 @@ class TemplateManager:
             )
             # Honor signed-off configurations from earlier releases when supplied.
             approval_digest = None
-            if not details["approvalPresent"] and not self.dev_bypass:
+            if not details["approvalPresent"] and self.require_approval:
                 raise ValueError("approval file required")
             if details["approvalPresent"]:
                 approval_bytes = approval.read_bytes()

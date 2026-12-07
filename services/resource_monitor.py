@@ -54,7 +54,7 @@ class ResourceMonitor:
             hashes = sha256(source).hexdigest(), sha256(raw).hexdigest()
             if json.loads(raw)["template_sha256"] != hashes[0]:
                 raise ValueError("template_sha256 mismatch")
-            if not self.manager.dev_bypass or present[2]:
+            if self.manager.require_approval or present[2]:
                 expires = receipt(approval.read_bytes(), *hashes)
                 details["approvalMatches"] = True
                 details["expiresAt"] = expires.isoformat()

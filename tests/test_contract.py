@@ -205,7 +205,7 @@ def test_fatal_startup(monkeypatch, tmp_path, fault, caplog):
 def test_approval(client, approved_root, monkeypatch, tmp_path, fault):
     import shutil
 
-    monkeypatch.setenv("REQUIRE_TEMPLATE_APPROVAL", "0")
+    monkeypatch.setenv("REQUIRE_TEMPLATE_APPROVAL", "1" if fault == "missing" else "0")
     source = TemplateManager(approved_root)
     candidate = TemplateManager(tmp_path)
     for old, new in zip(
