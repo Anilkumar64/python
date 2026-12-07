@@ -183,6 +183,7 @@ def test_event(client):
 )
 def test_fatal_startup(monkeypatch, tmp_path, fault, caplog):
     caplog.set_level(logging.INFO)
+    monkeypatch.setenv("PDF_AUDIT_ENABLED", "1")
     monkeypatch.setenv("APP_ENV", "production")
     monkeypatch.setenv("PDF_API_KEY", "a" * 32 if fault != "missing auth" else "")
     monkeypatch.setenv(
@@ -384,3 +385,34 @@ def test_concurrent_sqlite_startup(tmp_path):
     with sqlite3.connect(database) as db:
         assert db.execute("PRAGMA journal_mode").fetchone() == ("wal",)
         assert db.execute("SELECT count(*) FROM pdf_audit").fetchone() == (4,)
+
+
+@pytest.mark.parametrize("mode", [None, "0"])
+def test_audit_off(monkeypatch, approved_root, tmp_path, mode):
+    monkeypatch.delenv("PDF_AUDIT_ENABLED", raising=False)
+    if mode is not None:
+        monkeypatch.setenv("PDF_AUDIT_ENABLED", mode)
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("PDF_API_KEY", "test")
+    monkeypatch.delenv("PDF_AUDIT_HMAC_KEY", raising=False)
+    monkeypatch.delenv("PDF_AUDIT_DB_URL", raising=False)
+    monkeypatch.delenv("PDF_AUDIT_DB", raising=False)
+    path = tmp_path / "audit.sqlite"
+    if mode == "0":
+        monkeypatch.setenv("PDF_AUDIT_DB", str(path))
+        monkeypatch.setenv("PDF_AUDIT_RETENTION_DAYS", "unused")
+    monkeypatch.setattr(main, "TemplateManager", lambda: TemplateManager(approved_root))
+
+    def unexpected(*args):
+        pytest.fail("Disabled audit attempted initialization or signing")
+
+    monkeypatch.setattr(main, "configured_sink", unexpected)
+    monkeypatch.setattr(main, "signature", unexpected)
+    with TestClient(main.app) as api:
+        assert api.get("/health").status_code == 200
+        assert api.post("/generate-pdf", json={}).status_code == 401
+        api.headers.update({"X-API-Key": "test", "X-Request-Id": "sample"})
+        assert api.post("/generate-pdf", json={}).status_code == 422
+        assert send(api).content.startswith(b"%PDF-")
+        assert send(api, "/generate-pdf-base64").json()["pdfBase64"]
+    assert not path.exists()

@@ -91,7 +91,8 @@ class Health:
             reasons.append("CONFIG_INVALID")
             details.append(type(exc).__name__)
         try:
-            self.sink.probe()
+            if self.sink is not None:
+                self.sink.probe()
         except Exception as exc:
             reasons.append("AUDIT_STORE_UNWRITABLE")
             details.append(type(exc).__name__)

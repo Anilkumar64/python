@@ -84,6 +84,7 @@ class Rig:
             **os.environ,
             "APP_ENV": "production",
             "PDF_API_KEY": "fixture-key",
+            "PDF_AUDIT_ENABLED": "1",
             "PDF_AUDIT_HMAC_KEY": "z" * 40,
             "PDF_AUDIT_DB_URL": "",
             "PDF_AUDIT_DB": str(self.db),

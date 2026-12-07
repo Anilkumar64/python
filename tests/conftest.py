@@ -35,6 +35,7 @@ def approved_root(tmp_path_factory):
 @pytest.fixture(scope="module")
 def client(tmp_path_factory, approved_root):
     with pytest.MonkeyPatch.context() as env:
+        env.setenv("PDF_AUDIT_ENABLED", "1")
         env.setenv("APP_ENV", "production")
         env.setenv("PDF_API_KEY", "test")
         env.delenv("PDF_AUDIT_DB_URL", raising=False)

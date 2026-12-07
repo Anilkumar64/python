@@ -57,19 +57,24 @@ async def lifespan(app):
         if key and (not key.isascii() or not key.isprintable() or key.strip() != key):
             raise ValueError("PDF_API_KEY")
         state.key = key.encode()
-        secret = os.getenv("PDF_AUDIT_HMAC_KEY", "").encode()
-        if env == "production" and (
-            len(secret) < 32 or hmac.compare_digest(secret, state.key)
-        ):
-            raise ValueError("PDF_AUDIT_HMAC_KEY")
-        state.audit_secret = secret or os.urandom(32)
-        state.audit_key_id = os.getenv("PDF_AUDIT_KEY_ID", "v1")
-        if not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", state.audit_key_id):
-            raise ValueError("PDF_AUDIT_KEY_ID")
+        audit_mode = os.getenv("PDF_AUDIT_ENABLED", "0")
+        if audit_mode not in {"0", "1"}:
+            raise ValueError("PDF_AUDIT_ENABLED")
+        state.sink = state.audit_key_id = state.audit_secret = None
+        if audit_mode == "1":
+            secret = os.getenv("PDF_AUDIT_HMAC_KEY", "").encode()
+            if env == "production" and (
+                len(secret) < 32 or hmac.compare_digest(secret, state.key)
+            ):
+                raise ValueError("PDF_AUDIT_HMAC_KEY")
+            state.audit_secret = secret or os.urandom(32)
+            state.audit_key_id = os.getenv("PDF_AUDIT_KEY_ID", "v1")
+            if not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", state.audit_key_id):
+                raise ValueError("PDF_AUDIT_KEY_ID")
+            state.sink = configured_sink(env == "production")
         interval = float(os.getenv("HEALTH_REFRESH_SECONDS", "5"))
         if not math.isfinite(interval) or not 0.1 <= interval <= 60:
             raise ValueError("HEALTH_REFRESH_SECONDS")
-        state.sink = configured_sink(env == "production")
         state.templates = TemplateManager()
         state.templates.preload()
         state.health = Health(state.templates, state.sink, state.release, interval)
@@ -297,6 +302,8 @@ def pipeline(request, as_json):
     )
 
     def audit(status, code=None):
+        if state.sink is None:
+            return
         event.update(
             timestamp=datetime.now(UTC).isoformat(),
             http_status=status,
@@ -340,16 +347,17 @@ def pipeline(request, as_json):
             r"[a-zA-Z0-9_.-]{1,100}", caller_id
         ):
             raise DocumentError("INVALID_REQUEST", "Invalid request ID header.")
-        if caller_id:
+        if caller_id and state.sink is not None:
             event["request_hmac"] = signature(
                 state.audit_secret, {"requestId": caller_id}
             )
         req = validate(parse_json(from_thread.run(read_body, request)), request)
         request_id = req.requestId or trace
         event.update(form_type=req.formType, language=req.language)
-        event["request_hmac"] = signature(
-            state.audit_secret, {"requestId": caller_id or request_id}
-        )
+        if state.sink is not None and not caller_id:
+            event["request_hmac"] = signature(
+                state.audit_secret, {"requestId": request_id}
+            )
         event["durations"]["requestValidationMs"] = round(
             (time.monotonic() - started) * 1000, 2
         )

@@ -11,8 +11,8 @@ The launcher starts Gunicorn with the Uvicorn worker class. It binds to HOST and
 
 ## Configuration
 
-- Set APP_ENV to production. Supply a printable PDF_API_KEY and an independent PDF_AUDIT_HMAC_KEY of at least 32 UTF-8 bytes. PDF_AUDIT_KEY_ID defaults to v1. Rotate the key and its ID together and retain previous verification keys securely.
-- Supply PDF_AUDIT_DB_URL for PostgreSQL across replicas. Alternatively, supply PDF_AUDIT_DB as a path on a persistent single-host volume writable by the service UID. PostgreSQL takes precedence when both are set. PDF_AUDIT_RETENTION_DAYS defaults to 90. Workers apply retention at startup.
+- Set APP_ENV to production. Supply a printable PDF_API_KEY. PDF auditing defaults to off (PDF_AUDIT_ENABLED=0). To resume generation auditing, set PDF_AUDIT_ENABLED=1 and supply an independent PDF_AUDIT_HMAC_KEY of at least 32 UTF-8 bytes. PDF_AUDIT_KEY_ID defaults to v1. Rotate the key and its ID together and retain previous verification keys securely.
+- With auditing enabled, supply PDF_AUDIT_DB_URL for PostgreSQL across replicas. Alternatively, supply PDF_AUDIT_DB as a path on a persistent single-host volume writable by the service UID. PostgreSQL takes precedence when both are set. PDF_AUDIT_RETENTION_DAYS defaults to 90. Workers apply retention at startup.
 - PDF_SERVICE_RELEASE identifies the deployment. RENDER_GIT_COMMIT supplies a fallback. MAX_REQUEST_BYTES, MAX_PDF_BYTES, MAX_DATA_KEYS and MAX_KFS_ROWS limit the accepted work. GENERATION_TIMEOUT_SECONDS defaults to 30.
 - WEB_CONCURRENCY defaults to one process. MAX_REQUESTS defaults to 500 and MAX_REQUESTS_JITTER to 50. GRACEFUL_SHUTDOWN_SECONDS defaults to 45. The launcher accepts HOST and PORT. The full example is in .env.example.
 - Local tests may use APP_ENV=development and REQUIRE_TEMPLATE_APPROVAL=0 with synthetic data. ALLOW_UNAUTHENTICATED_DEV=1 enables local unauthenticated testing. Production always requires authentication and verification.
@@ -25,7 +25,7 @@ Public GET /health returns UP or DOWN with reason codes and uses HTTP 503 when D
 
 ## Audit verification
 
-Both endpoints commit a row in pdf_audit before returning a document. Look up trace_id using the X-Trace-Id response header. To verify a row, remove event_hmac from its JSON object, serialize the remainder with sorted keys, UTF-8, compact separators and ensure_ascii=False, and calculate HMAC-SHA256 with the indicated key. Compare the lowercase hex digest in constant time. Request correlation uses the same algorithm over a JSON object containing requestId. Supply opaque request identifiers. Error outcomes retain their original HTTP error if writing the error audit also fails. The service logs the failure with its trace ID.
+With PDF_AUDIT_ENABLED=1, both endpoints commit a row in pdf_audit before returning a document. Look up trace_id using the X-Trace-Id response header. To verify a row, remove event_hmac from its JSON object, serialize the remainder with sorted keys, UTF-8, compact separators and ensure_ascii=False, and calculate HMAC-SHA256 with the indicated key. Compare the lowercase hex digest in constant time. Request correlation uses the same algorithm over a JSON object containing requestId. Supply opaque request identifiers. Error outcomes retain their original HTTP error if writing the error audit also fails. The service logs the failure with its trace ID.
 
 ## Capacity
 
