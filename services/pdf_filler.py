@@ -1,6 +1,8 @@
 """Static overlays on the original pages. All coordinates are in PDF points."""
 
 from services.timing import phase
+from services import application_script
+from services.application_layout import MARK_FONT, prepare_application, render_photos
 from decimal import Decimal
 from pathlib import Path
 from pydantic import TypeAdapter, ValidationError
@@ -61,15 +63,19 @@ def populate(doc, mapping, data, manifest, financial=False):
             and spec["null_policy"] != "na"
         ):
             raise DocumentError("REQUIRED_FIELD_MISSING", f"Missing disclosure {key}.")
-        if not text.isascii() or any(
+        regional = not text.isascii() and spec["font_name"] != "ApplicationMarks"
+        if any(
             ord(c) < 32 and c != "\n" or ord(c) == 127 for c in text
         ):
             raise DocumentError("INVALID_REQUEST", f"Unsupported characters in {key}.")
         page_index = spec["page"] - 1
         page = doc[page_index]
         size, minimum = spec["font_size"], spec["minimum_font_size"]
-        font = fitz.Font(spec["font_name"])
+        mark = spec["font_name"] == "ApplicationMarks"
+        font = fitz.Font(fontfile=str(MARK_FONT)) if mark else fitz.Font(spec["font_name"])
         style = dict(fontname=spec["font_name"], color=spec.get("color", (0, 0, 0)))
+        if mark:
+            style["fontfile"] = str(MARK_FONT)
         typ = spec["type"]
         if typ == "checkbox":
             option = text.lower()
@@ -90,9 +96,25 @@ def populate(doc, mapping, data, manifest, financial=False):
         elif typ == "text":
             x, y, width = spec["x"], spec["y"], spec["max_width"]
         align = ("left", "center", "right").index(spec["alignment"])
+        parts = application_script.runs(text, key) if regional else ()
         while True:
             shape = page.new_shape()
-            if typ == "textbox":
+            if regional:
+                baseline = None if typ == "textbox" else y
+                rect = (fitz.Rect(spec["rect"]) if baseline is None else
+                        fitz.Rect(x, y - size * font.ascender, x + width, y - size * font.descender))
+                fits = page.rect.contains(rect) and application_script.draw_value(
+                    page, parts, text, rect, baseline, size, align)
+            elif typ == "textbox" and spec.get("vertical_alignment") == "middle":
+                rect = fitz.Rect(spec["rect"])
+                advance = font.text_length(text, fontsize=size)
+                height = size * (font.ascender - font.descender)
+                fits = "\n" not in text and advance <= rect.width and height <= rect.height
+                if fits:
+                    x = rect.x0 + (rect.width - advance) * align / 2
+                    baseline = (rect.y0 + rect.y1 + size * (font.ascender + font.descender)) / 2
+                    fits = shape.insert_text((x, baseline), text, fontsize=size, **style) == 1
+            elif typ == "textbox":
                 rect = fitz.Rect(spec["rect"])
                 # MuPDF can split an identifier inside a word. Reduce the font
                 # first so extracted account numbers and other tokens stay intact.
@@ -119,9 +141,10 @@ def populate(doc, mapping, data, manifest, financial=False):
                         == 1
                     )
             if fits and page.rect.contains(rect):
-                shape.commit()
+                if not regional:
+                    shape.commit()
                 manifest.entries.append(
-                    Entry(key, page_index, rect, text, size, minimum)
+                    Entry(key, page_index, rect, text, size, minimum, regional=regional)
                 )
                 break
             if size == minimum:
@@ -146,6 +169,8 @@ def fill_pdf(template_path, mapping, data):
         fitz.open(stream=source, filetype="pdf") as doc,
         fitz.open(stream=source, filetype="pdf") as original,
     ):
+        mapping, data = prepare_application(mapping, data)
+        render_photos(doc, mapping, data, manifest)
         unmapped = populate(doc, mapping, data, manifest)
         result = doc.tobytes(garbage=3, deflate=True, no_new_id=True)
         count = validate_output(result, original, manifest)

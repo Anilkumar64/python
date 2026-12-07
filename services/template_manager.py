@@ -1,10 +1,15 @@
 """Validate packaged templates and mappings once per worker at startup."""
 
+from services.kfs_consent import add_consent_captions
+from services.charge_layout import center_charges
 from services.timing import phase
 from copy import deepcopy
 from hashlib import sha256
 import json
+from services.resource_monitor import stamp
 import math
+import os
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import get_args
 
@@ -14,8 +19,12 @@ from models.schemas import Language
 from services.errors import DocumentError
 
 BASE_DIR = Path(__file__).resolve().parents[1]
-TEMPLATE_DIR = BASE_DIR / "templates"
-CONFIG_DIR = BASE_DIR / "config"
+APPLICATION_FOLDER = Path("TW_Digital_Application_Form")
+CO_APPLICANT_FOLDER = (
+    APPLICATION_FOLDER / "TW_Digital_Application_Form with Co-Applicant"
+)
+APPLICANT_FOLDER = APPLICATION_FOLDER / "TW_Digital_Application_Form with Applicant"
+KFS_FOLDER = Path("TW-Key_Factor_Statement")
 APP_FORM_TYPE = "TW_APPLICATION_FORM"
 KFS_FORM_TYPE = "TW_KFS"
 TYPES = (APP_FORM_TYPE, KFS_FORM_TYPE)
@@ -35,126 +44,211 @@ class TemplateNotFound(DocumentError):
     pass
 
 
-def require(condition):
+def require(condition, rule):
     if not condition:
-        raise ValueError("invalid mapping geometry or policy")
+        raise ValueError(rule)
 
 
 def number(value):
-    require(type(value) in (int, float) and math.isfinite(value))
+    require(
+        type(value) in (int, float) and math.isfinite(value), "Expected a finite number"
+    )
     return value
 
 
 def rectangle(values, bounds):
-    require(isinstance(values, list) and len(values) == 4)
+    require(
+        isinstance(values, list) and len(values) == 4,
+        "Expected four rectangle coordinates",
+    )
     rect = fitz.Rect([number(v) for v in values])
-    require(not rect.is_empty and bounds.contains(rect))
+    require(
+        not rect.is_empty and bounds.contains(rect),
+        "Rectangle must have positive area and fit inside its bounds",
+    )
     return rect
 
 
 def validate_mapping(mapping, document, kind, language):
-    require(kind in TYPES and language in LANGUAGES)
+    require(
+        kind in TYPES and language in LANGUAGES, "Unsupported document_type or language"
+    )
     require(
         mapping["schema_version"] == 2
         and mapping["document_type"] == kind
         and mapping["language"] == language
         and isinstance(mapping["mapping_version"], str)
-        and mapping["mapping_version"].strip()
+        and mapping["mapping_version"].strip(),
+        "Expected schema_version 2, matching document_type and language, and a nonempty mapping_version",
     )
     fields = mapping["fields"]
-    require(isinstance(fields, dict) and bool(fields))
-    required = mapping["required_fields"]
-    require(isinstance(required, list) and set(required) <= fields.keys())
     require(
-        set(required) == {k for k, v in fields.items() if v.get("required") is True}
+        isinstance(fields, dict) and bool(fields), "fields must be a nonempty object"
+    )
+    required = mapping["required_fields"]
+    require(
+        isinstance(required, list) and set(required) <= fields.keys(),
+        "required_fields must list configured fields",
+    )
+    require(
+        set(required) == {k for k, v in fields.items() if v.get("required") is True},
+        "required_fields must match the required flags",
     )
     for key, field in fields.items():
-        spec = {**mapping.get("defaults", {}), **field}
-        require(
-            isinstance(key, str) and key.strip() and type(field["required"]) is bool
-        )
-        require(
-            isinstance(spec.get("source", key), str) and spec.get("source", key).strip()
-        )
-        require(spec.get("format", "text") in ("text", "currency"))
-        if spec.get("format") == "currency":
-            require(kind == KFS_FORM_TYPE)
-        source_key = spec.get("source", key)
-        if (
-            kind == KFS_FORM_TYPE
-            or "address" in key.lower()
-            or "address" in source_key.lower()
-        ):
-            require(spec["overflow_policy"] == "error")
-        require(type(spec["page"]) is int and 1 <= spec["page"] <= len(document))
-        page = document[spec["page"] - 1]
-        require(page.rotation == 0)
-        size = number(spec["font_size"])
-        require(0 < number(spec["minimum_font_size"]) <= size <= 72)
-        font = spec["font_name"]
-        require(font in FONTS)
-        require(spec["alignment"] in ("left", "center", "right"))
-        require(
-            spec["overflow_policy"] in ("error", "skip")
-            and (not field["required"] or spec["overflow_policy"] == "error")
-        )
-        require(
-            spec["null_policy"] in ("blank", "na", "error")
-            and (not field["required"] or spec["null_policy"] != "blank")
-        )
-        if "color" in spec:
+        try:
+            spec = {**mapping.get("defaults", {}), **field}
             require(
-                len(spec["color"]) == 3
-                and all(0 <= number(c) <= 1 for c in spec["color"])
+                isinstance(key, str)
+                and key.strip()
+                and type(field["required"]) is bool,
+                "Expected a nonempty field name and boolean required flag",
             )
-        typ = spec["type"]
-        if "placeholder_rect" in spec or "placeholder" in spec:
             require(
+                isinstance(spec.get("source", key), str)
+                and spec.get("source", key).strip(),
+                "source must be a nonempty string",
+            )
+            require(
+                spec.get("format", "text") in ("text", "currency"),
+                "format must be text or currency",
+            )
+            if spec.get("format") == "currency":
+                require(kind == KFS_FORM_TYPE, "Currency format requires KFS")
+            source_key = spec.get("source", key)
+            if (
                 kind == KFS_FORM_TYPE
-                and typ == "textbox"
-                and spec.get("placeholder") == "<IRR %>"
+                or "address" in key.lower()
+                or "address" in source_key.lower()
+            ):
+                require(
+                    spec["overflow_policy"] == "error",
+                    "overflow_policy must be error for disclosures and addresses",
+                )
+            require(
+                type(spec["page"]) is int and 1 <= spec["page"] <= len(document),
+                "page must be a valid one-based page number",
             )
-            target = rectangle(spec["placeholder_rect"], fitz.Rect(spec["rect"]))
-            require(any(hit == target for hit in page.search_for(spec["placeholder"])))
-        if typ == "textbox":
-            rectangle(spec["rect"], page.rect)
-        else:
-            require(typ in ("checkbox", "text"))
-            points = spec["options"] if typ == "checkbox" else {key: spec}
-            require(bool(points))
-            face = fitz.Font(font)
-            for opt, pos in points.items():
-                x, y = number(pos["x"]), number(pos["y"])
-                width = (
-                    face.text_length(spec.get("mark", "X"), fontsize=size)
-                    if typ == "checkbox"
-                    else number(spec["max_width"])
+            page = document[spec["page"] - 1]
+            require(page.rotation == 0, "Mapped pages must have zero rotation")
+            size = number(spec["font_size"])
+            require(
+                0 < number(spec["minimum_font_size"]) <= size <= 72,
+                "minimum_font_size and font_size must be positive, ordered and at most 72",
+            )
+            font = spec["font_name"]
+            require(font in FONTS, "Unsupported font_name")
+            require(
+                spec["alignment"] in ("left", "center", "right"),
+                "alignment must be left, center or right",
+            )
+            require(
+                spec["overflow_policy"] in ("error", "skip")
+                and (not field["required"] or spec["overflow_policy"] == "error"),
+                "overflow_policy must be error or skip; required fields must use error",
+            )
+            require(
+                spec["null_policy"] in ("blank", "na", "error")
+                and (not field["required"] or spec["null_policy"] != "blank"),
+                "null_policy must be blank, na or error; required fields cannot be blank",
+            )
+            if "color" in spec:
+                require(
+                    len(spec["color"]) == 3
+                    and all(0 <= number(c) <= 1 for c in spec["color"]),
+                    "color must have three RGB components between zero and one",
                 )
-                rectangle(
-                    [x, y - size * face.ascender, x + width, y - size * face.descender],
-                    page.rect,
+            typ = spec["type"]
+            if "control" in spec:
+                require(
+                    kind == APP_FORM_TYPE
+                    and typ == "checkbox"
+                    and spec["control"] == "radio",
+                    "control must be a radio on an application checkbox",
                 )
-                if typ == "checkbox":
-                    require(opt == opt.strip().lower() and opt)
+                require(
+                    set(spec["options"]) == {"true", "false"},
+                    "Radio options must have true and false positions",
+                )
+            if "placeholder_rect" in spec or "placeholder" in spec:
+                require(
+                    kind == KFS_FORM_TYPE
+                    and typ == "textbox"
+                    and spec.get("placeholder") == "<IRR %>",
+                    "placeholder must be <IRR %> in a KFS textbox",
+                )
+                target = rectangle(spec["placeholder_rect"], fitz.Rect(spec["rect"]))
+                require(
+                    any(hit == target for hit in page.search_for(spec["placeholder"])),
+                    "placeholder_rect must match the printed placeholder",
+                )
+            if "vertical_alignment" in spec:
+                require(
+                    typ == "textbox" and spec["vertical_alignment"] == "middle",
+                    "vertical_alignment must be middle on a textbox",
+                )
+            if typ == "textbox":
+                rectangle(spec["rect"], page.rect)
+            else:
+                require(
+                    typ in ("checkbox", "text"),
+                    "type must be textbox, checkbox or text",
+                )
+                points = spec["options"] if typ == "checkbox" else {key: spec}
+                require(bool(points), "Missing text or checkbox position")
+                face = fitz.Font(font)
+                for opt, pos in points.items():
+                    x, y = number(pos["x"]), number(pos["y"])
+                    width = (
+                        face.text_length(spec.get("mark", "X"), fontsize=size)
+                        if typ == "checkbox"
+                        else number(spec["max_width"])
+                    )
+                    rectangle(
+                        [
+                            x,
+                            y - size * face.ascender,
+                            x + width,
+                            y - size * face.descender,
+                        ],
+                        page.rect,
+                    )
+                    if typ == "checkbox":
+                        require(
+                            opt == opt.strip().lower() and opt,
+                            "options must use nonempty lowercase keys",
+                        )
+        except (ValueError, TypeError, KeyError, AttributeError) as exc:
+            raise ValueError(f"fields.{key}: {exc}") from None
     if kind == KFS_FORM_TYPE:
-        require({"borrower_name", "sanctioned_loan_amount"} <= set(required))
+        require(
+            {"borrower_name", "sanctioned_loan_amount"} <= set(required),
+            "required_fields must include borrower_name and sanctioned_loan_amount",
+        )
         if "monthly_due_day" in mapping:
             require(
                 type(mapping["monthly_due_day"]) is int
-                and 1 <= mapping["monthly_due_day"] <= 31
+                and 1 <= mapping["monthly_due_day"] <= 31,
+                "monthly_due_day must be an integer from 1 to 31",
             )
-        require(mapping["total_rule"] in ("principal_plus_interest", "supplied_total"))
+        require(
+            mapping["total_rule"] in ("principal_plus_interest", "supplied_total"),
+            "Unsupported total_rule",
+        )
         require(
             mapping["balance_rule"]
-            in ("opening_principal", "closing_principal", "no_recurrence")
+            in ("opening_principal", "closing_principal", "no_recurrence"),
+            "Unsupported balance_rule",
         )
         table = mapping["repayment_table"]
         require(
             type(table["source_page"]) is int
-            and 1 <= table["source_page"] <= len(document)
+            and 1 <= table["source_page"] <= len(document),
+            "repayment_table.source_page must be a valid one-based page number",
         )
         page = document[table["source_page"] - 1]
-        require(page.rotation == 0)
+        require(
+            page.rotation == 0, "repayment_table.source_page must have zero rotation"
+        )
         header, body, notes, footer = [
             rectangle(table[k], page.rect)
             for k in ("header_rect", "body_rect", "notes_rect", "footer_rect")
@@ -162,55 +256,86 @@ def validate_mapping(mapping, document, kind, language):
         if "masthead_rect" in table:
             require(
                 rectangle(table["masthead_rect"], page.rect).y1
-                <= table["continuation_header_y"]
+                <= table["continuation_header_y"],
+                "masthead_rect must end above continuation_header_y",
             )
-        require(header.y1 <= body.y0 < body.y1 <= notes.y0 < notes.y1 <= footer.y0)
-        require([c["key"] for c in table["columns"]] == list(COLUMNS))
+        require(
+            header.y1 <= body.y0 < body.y1 <= notes.y0 < notes.y1 <= footer.y0,
+            "Repayment header, body, notes and footer must appear in order",
+        )
+        require(
+            [c["key"] for c in table["columns"]] == list(COLUMNS),
+            "repayment_table.columns must match the six schedule columns in order",
+        )
         widths = [number(c["width"]) for c in table["columns"]]
-        require(all(w > 6 for w in widths) and abs(sum(widths) - body.width) < 0.02)
         require(
-            all(c["alignment"] in ("LEFT", "RIGHT", "CENTER") for c in table["columns"])
+            all(w > 6 for w in widths) and abs(sum(widths) - body.width) < 0.02,
+            "Column widths must exceed six points and fill the table",
         )
         require(
-            abs(header.x0 - body.x0) < 0.02 and abs(header.width - body.width) < 0.02
+            all(
+                c["alignment"] in ("LEFT", "RIGHT", "CENTER") for c in table["columns"]
+            ),
+            "Unsupported repayment column alignment",
         )
-        require(0 < number(table["font_size"]) <= 36)
-        require(number(table["row_height"]) >= 1.5 * table["font_size"] + 2)
+        require(
+            abs(header.x0 - body.x0) < 0.02 and abs(header.width - body.width) < 0.02,
+            "Schedule header and body must align horizontally",
+        )
+        require(
+            0 < number(table["font_size"]) <= 36,
+            "Schedule font_size must be positive and at most 36",
+        )
+        require(
+            number(table["row_height"]) >= 1.5 * table["font_size"] + 2,
+            "row_height must accommodate the schedule font",
+        )
         require(
             0 <= number(table["continuation_header_y"])
-            and number(table["notes_gap"]) >= 0
+            and number(table["notes_gap"]) >= 0,
+            "continuation_header_y and notes_gap must be nonnegative",
         )
-        require(body.height >= table["row_height"])
+        require(
+            body.height >= table["row_height"], "body_rect must fit one schedule row"
+        )
         require(
             table["continuation_header_y"]
             + header.height
             + table["row_height"]
             + table["notes_gap"]
             + notes.height
-            <= footer.y0
+            <= footer.y0,
+            "Continuation page must fit the header, a row and notes above the footer",
         )
         # Static values must survive replacement and relocation of these regions.
-        for f in fields.values():
+        for key, f in fields.items():
             spec = {**mapping.get("defaults", {}), **f}
             if spec.get("location") == "notes":
                 require(
-                    spec["page"] == table["source_page"] and spec["type"] == "textbox"
+                    spec["page"] == table["source_page"] and spec["type"] == "textbox",
+                    "Notes field must be a textbox on the schedule page",
                 )
                 rectangle(spec["rect"], notes)
                 if "replace_rect" in spec:
                     rectangle(spec["replace_rect"], fitz.Rect(spec["rect"]))
                 continue
-            require("location" not in spec and "replace_rect" not in spec)
+            require(
+                "location" not in spec and "replace_rect" not in spec,
+                "Only notes fields may specify location or replace_rect",
+            )
             if spec["page"] == table["source_page"]:
                 # A field inside a replaced or relocated region would be lost.
-                require(spec["type"] == "textbox")
+                require(
+                    spec["type"] == "textbox", "Schedule page fields must be textboxes"
+                )
                 location = fitz.Rect(spec["rect"])
                 corridor = fitz.Rect(
                     min(body.x0, notes.x0), body.y0, max(body.x1, notes.x1), notes.y1
                 )
                 require(
                     not location.intersects(corridor)
-                    and not location.intersects(header)
+                    and not location.intersects(header),
+                    f"fields.{key}: overlaps the schedule header or notes corridor",
                 )
 
 
@@ -218,24 +343,42 @@ class TemplateManager:
     def __init__(self, root=BASE_DIR):
         self.root = Path(root)
         self._cache = {}
+        self.expires = {}
+        self.fingerprints = {}
+        self.wall_now = lambda: datetime.now(UTC)
+        self.dev_bypass = (
+            os.getenv("APP_ENV") == "development"
+            and os.getenv("REQUIRE_TEMPLATE_APPROVAL") == "0"
+        )
+        self.versions = {}
+        self.validated_pairs = {}
         self._details = {}
 
-    def paths(self, kind, language):
+    def paths(self, kind, language, applicant_only=False):
         if kind not in TYPES:
             raise DocumentError(
                 "UNSUPPORTED_DOCUMENT_TYPE", "Unsupported document type."
             )
         if language not in LANGUAGES:
             raise DocumentError("UNSUPPORTED_LANGUAGE", "Unsupported language.")
-        sub = Path("kfs") if kind == KFS_FORM_TYPE else Path()
+        if kind == KFS_FORM_TYPE:
+            sub, prefix = KFS_FOLDER, "TW_Key_Facts_Statement"
+        elif applicant_only:
+            sub, prefix = APPLICANT_FOLDER, "TW_Digital_Application_Form_with_Applicant"
+        else:
+            sub, prefix = (
+                CO_APPLICANT_FOLDER,
+                "TW_Digital_Application_Form_with_Co-Applicant",
+            )
+        stem = f"{prefix}_{language}"
         return (
-            self.root / "templates" / sub / f"{language}.pdf",
-            self.root / "config" / sub / f"fields.{language}.json",
-            self.root / "config" / sub / f"approval.{language}.json",
+            self.root / "templates" / sub / f"{stem}.pdf",
+            self.root / "config" / sub / f"{stem}_fields.json",
+            self.root / "config" / sub / f"{stem}_approval.json",
         )
 
-    def _inspect(self, kind, language):
-        pdf, config, approval = self.paths(kind, language)
+    def _inspect(self, kind, language, applicant_only=False):
+        pdf, config, approval = self.paths(kind, language, applicant_only)
         details = dict(
             templatePresent=pdf.is_file(),
             mappingPresent=config.is_file(),
@@ -244,7 +387,7 @@ class TemplateManager:
             mappingSchemaValid=None,
             approvalMatches=False,
         )
-        self._details[kind, language] = details
+        self._details[kind, language, applicant_only] = details
         if not details["templatePresent"]:
             raise TemplateNotFound(
                 "TEMPLATE_NOT_FOUND", f"Provide original {kind} {pdf.name}.", 404
@@ -282,44 +425,94 @@ class TemplateManager:
                 details["mappingSchemaValid"] = False
                 validate_mapping(mapping, doc, kind, language)
                 template_digest = sha256(data).hexdigest()
-                require(mapping["template_sha256"] == template_digest)
+                require(
+                    mapping["template_sha256"] == template_digest,
+                    "template_sha256 must match the packaged PDF",
+                )
                 details["mappingSchemaValid"] = True
-                # Honor signed-off configurations from earlier releases when supplied.
-                if details["approvalPresent"]:
-                    record = json.loads(approval.read_bytes())
-                    if (
-                        not isinstance(record.get("reviewer"), str)
-                        or not record["reviewer"].strip()
-                        or record.get("mapping_sha256") != sha256(raw).hexdigest()
-                        or record.get("template_sha256") != template_digest
-                    ):
-                        raise DocumentError(
-                            "MAPPING_NOT_VERIFIED",
-                            f"Review {kind} {config.name} against its original.",
-                            409,
-                        )
-                    details["approvalMatches"] = True
+            if kind == KFS_FORM_TYPE and mapping.get("charge_layout"):
+                data = center_charges(data, mapping["charge_layout"])
+            if kind == KFS_FORM_TYPE and "consent_rows" in mapping:
+                data = add_consent_captions(
+                    data, language, mapping["consent_rows"], config.parent / "fonts"
+                )
+            self.validated_pairs[kind, language, applicant_only] = (
+                template_digest,
+                sha256(raw).hexdigest(),
+            )
+            # Honor signed-off configurations from earlier releases when supplied.
+            approval_digest = None
+            if not details["approvalPresent"] and not self.dev_bypass:
+                raise ValueError("approval file required")
+            if details["approvalPresent"]:
+                approval_bytes = approval.read_bytes()
+                approval_digest = sha256(approval_bytes).hexdigest()
+                record = json.loads(approval_bytes)
+                details["expiresAt"] = record["expires_at"]
+                expiry = datetime.fromisoformat(record["expires_at"])
+                if expiry.utcoffset() is None:
+                    raise ValueError("expires_at must have a timezone")
+                self.expires[kind, language, applicant_only] = expiry
+                if (
+                    not isinstance(record.get("reviewer"), str)
+                    or not record["reviewer"].strip()
+                    or record.get("mapping_sha256") != sha256(raw).hexdigest()
+                    or record.get("template_sha256") != template_digest
+                ):
+                    raise DocumentError(
+                        "MAPPING_NOT_VERIFIED",
+                        f"Review {kind} {config.name} against its original.",
+                        409,
+                    )
+                details["approvalMatches"] = True
+            self.versions[kind, language, applicant_only] = (
+                template_digest,
+                sha256(raw).hexdigest(),
+                approval_digest,
+            )
             return data, mapping
         except DocumentError:
             raise
-        except Exception:
+        except Exception as exc:
             raise DocumentError(
-                "MAPPING_INVALID", f"Validate {kind} {pdf.name} and {config.name}.", 409
+                "MAPPING_INVALID", f"{config.name}: {exc}", 409
             ) from None
 
-    @phase("templateResolutionMs")
-    def resolve(self, kind, language):
-        key = kind, language
+    def _load(self, kind, language, applicant_only=False):
+        key = kind, language, applicant_only
         self.paths(*key)
         if key not in self._cache:
+            self.fingerprints[key] = stamp(self.paths(*key))
             try:
                 self._cache[key] = self._inspect(*key)
             except DocumentError as exc:
-                self._cache[key] = (exc.code, str(exc), exc.status)
+                self._details[key]["diagnostic"] = str(exc)
+                self._cache[key] = ("MAPPING_NOT_VERIFIED", str(exc), 409)
+
+    def _cached_resource(self, kind, language, applicant_only=False):
+        key = kind, language, applicant_only
         value = self._cache[key]
         if len(value) == 3:
             raise DocumentError(*value)
-        return value[0], deepcopy(value[1])
+        if key in self.expires and self.wall_now() >= self.expires[key]:
+            raise DocumentError(
+                "MAPPING_NOT_VERIFIED", "Template approval expired.", 409
+            )
+        return value
+
+    def current(self, kind, language, single):
+        key = kind, language, single
+        if stamp(self.paths(*key)) == self.fingerprints.get(key):
+            return self
+        manager = TemplateManager(self.root)
+        manager.wall_now = self.wall_now
+        return manager
+
+    @phase("templateResolutionMs")
+    def resolve(self, kind, language, applicant_only=False):
+        self._load(kind, language, applicant_only)
+        data, mapping = self._cached_resource(kind, language, applicant_only)
+        return data, deepcopy(mapping)
 
     def template_path(self, kind, language):
         self.resolve(kind, language)
@@ -328,18 +521,28 @@ class TemplateManager:
     def mapping(self, kind, language):
         return self.resolve(kind, language)[1]
 
+    def preload(self):
+        for lang in LANGUAGES:
+            self._load(APP_FORM_TYPE, lang)
+            self._load(APP_FORM_TYPE, lang, True)
+            self._load(KFS_FORM_TYPE, lang)
+
     def available_document_types(self):
+        self.preload()
+        return self.cached_document_types()
+
+    def cached_document_types(self):
         result = {}
         for kind in TYPES:
             states = {}
             resources = {}
             for lang in LANGUAGES:
                 try:
-                    self.resolve(kind, lang)
+                    self._cached_resource(kind, lang)
                     states[lang] = "READY"
                 except DocumentError as exc:
                     states[lang] = exc.code
-                resources[lang] = dict(self._details[kind, lang])
+                resources[lang] = dict(self._details[kind, lang, False])
             langs = sorted(k for k, v in states.items() if v == "READY")
             result[kind] = dict(
                 status="READY" if langs else "UNAVAILABLE",
@@ -347,6 +550,17 @@ class TemplateManager:
                 availability=states,
                 resources=resources,
             )
+        variants = {}
+        for lang in LANGUAGES:
+            try:
+                self._cached_resource(APP_FORM_TYPE, lang, True)
+                variants[lang] = "READY"
+            except DocumentError as exc:
+                variants[lang] = exc.code
+        result[APP_FORM_TYPE]["applicantOnlyAvailability"] = variants
+        result[APP_FORM_TYPE]["applicantOnlyResources"] = {
+            lang: dict(self._details[APP_FORM_TYPE, lang, True]) for lang in LANGUAGES
+        }
         return result
 
     def available_languages(self, document_type=APP_FORM_TYPE):

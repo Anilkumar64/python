@@ -1,0 +1,386 @@
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
+import json
+import logging
+import os
+from pathlib import Path
+import sqlite3
+import subprocess
+import sys
+import threading
+import time
+
+from fastapi.testclient import TestClient
+import pytest
+
+import main
+from services.audit import DatabaseSink, signature
+from services.errors import DocumentError
+from services.health import Health
+from services.template_manager import TemplateManager
+from test_service import payload
+
+
+def send(client, endpoint="/generate-pdf"):
+    return client.post(
+        endpoint, params={"language": "english"}, json=payload("kfs", "english")
+    )
+
+
+def test_overlapping_requests(client, monkeypatch):
+    started, finish = threading.Event(), threading.Event()
+    original = main.route_and_generate
+
+    def slow(*args):
+        started.set()
+        assert finish.wait(5)
+        return original(*args)
+
+    monkeypatch.setattr(main, "route_and_generate", slow)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        first = pool.submit(send, client)
+        try:
+            assert started.wait(5)
+
+            async def forbidden(request):
+                pytest.fail("Busy request read the body")
+
+            monkeypatch.setattr(main, "read_body", forbidden)
+            busy = client.post("/generate-pdf-base64", content=b"invalid")
+            assert (
+                busy.status_code == 503 and busy.json()["errorCode"] == "SERVICE_BUSY"
+            )
+            assert busy.headers["Retry-After"] == "1"
+            assert client.get("/health").json() == {"status": "UP", "reasons": []}
+        finally:
+            finish.set()
+        assert first.result().status_code == 200
+    assert not main.generation_lock.locked()
+
+
+@pytest.mark.parametrize(
+    "code,body,status",
+    [
+        ("INVALID_REQUEST", {}, 422),
+        ("UNSUPPORTED_DOCUMENT_TYPE", {"data": {}, "formType": "BAD"}, 422),
+        ("UNSUPPORTED_LANGUAGE", {"data": {}, "language": "bad"}, 422),
+        (
+            "REQUIRED_FIELD_MISSING",
+            {
+                "requestId": "test",
+                "recordId": "test",
+                "data": {},
+                "language": "english",
+                "formType": "TW_KFS",
+                "repaymentSchedule": [],
+                "number_of_installments": 0,
+            },
+            422,
+        ),
+    ],
+)
+def test_validation(client, code, body, status):
+    response = client.post("/generate-pdf", json=body)
+    assert (response.status_code, response.json()["errorCode"]) == (status, code)
+    assert not main.generation_lock.locked()
+
+
+def test_protection(client):
+    assert client.get("/ready", headers={"X-API-Key": ""}).status_code == 401
+    assert client.get("/ready").json()["documentTypes"]["TW_KFS"]["status"] == "READY"
+    assert send(client).status_code == 200
+    response = client.post("/generate-pdf", headers={"X-API-Key": "bad"})
+    assert (
+        response.status_code == 401
+        and response.json()["errorCode"] == "AUTHENTICATION_FAILED"
+    )
+    response = client.post(
+        "/generate-pdf", headers={"Content-Length": str(1 + main.MAX_REQUEST_BYTES)}
+    )
+    assert (
+        response.status_code == 413
+        and response.json()["errorCode"] == "REQUEST_TOO_LARGE"
+    )
+    assert client.get("/health").status_code == 200
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "INVALID_FINANCIAL_DATA",
+        "INVALID_REPAYMENT_SCHEDULE",
+        "UNMAPPED_DISCLOSURE",
+        "FIELD_OVERFLOW",
+    ],
+)
+def test_document_rejection(client, code):
+    body = payload("kfs", "english")
+    if code == "INVALID_FINANCIAL_DATA":
+        body["loanDetails"]["loanAmount"] = "NaN!"
+    elif code == "INVALID_REPAYMENT_SCHEDULE":
+        body["repaymentSchedule"]["totalPrincipal"] += 1
+    elif code == "UNMAPPED_DISCLOSURE":
+        body["aprCalculation"]["additionalAnnualPercentageRate"] = 123
+    else:
+        body["borrowerDetails"]["accountName"] = "Ravi " * 400
+    response = client.post("/generate-pdf?language=english", json=body)
+    assert response.status_code == 422 and response.json()["errorCode"] == code
+
+
+@pytest.mark.parametrize("code", ["PDF_GENERATION_FAILED", "PDF_VALIDATION_FAILED"])
+def test_render_failure(client, monkeypatch, code):
+    def fail(*args):
+        if code == "PDF_GENERATION_FAILED":
+            raise RuntimeError
+        raise DocumentError(code, "Output failed", 500)
+
+    monkeypatch.setattr(main, "route_and_generate", fail)
+    response = send(client)
+    assert response.status_code == 500 and response.json()["errorCode"] == code
+    assert not main.generation_lock.locked()
+
+
+def test_audit_failure(client, monkeypatch):
+    def fail(event):
+        raise OSError
+
+    monkeypatch.setattr(main.app.state.sink, "write", fail)
+    for endpoint in ("/generate-pdf", "/generate-pdf-base64"):
+        response = send(client, endpoint)
+        assert (
+            response.status_code == 500
+            and response.json()["errorCode"] == "AUDIT_WRITE_FAILED"
+        )
+        assert "pdfBase64" not in response.json()
+    assert (
+        client.post("/generate-pdf", json={}).json()["errorCode"] == "INVALID_REQUEST"
+    )
+    assert not main.generation_lock.locked()
+
+
+def test_event(client):
+    response = send(client, "/generate-pdf-base64")
+    data = response.json()
+    assert data["fileName"] == f"{data['requestId']}-TW_KFS-english.pdf"
+    with sqlite3.connect(main.app.state.sink.path) as db:
+        (line,) = db.execute(
+            "select event from pdf_audit where trace_id=?",
+            (response.headers["x-trace-id"],),
+        ).fetchone()
+    event = json.loads(line)
+    mac = event.pop("event_hmac")
+    assert signature(main.app.state.audit_secret, event) == mac
+    assert event["audit_key_id"] == "v1" and event["outcome"] == "SUCCESS"
+    assert all(
+        len(event[key]) == 64
+        for key in ("template_sha256", "mapping_sha256", "approval_sha256")
+    )
+    assert "Sample Road" not in line and "Ravi" not in line
+
+
+@pytest.mark.parametrize(
+    "fault", ["missing key", "weak key", "equal keys", "missing store", "missing auth"]
+)
+def test_fatal_startup(monkeypatch, tmp_path, fault, caplog):
+    caplog.set_level(logging.INFO)
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("PDF_API_KEY", "a" * 32 if fault != "missing auth" else "")
+    monkeypatch.setenv(
+        "PDF_AUDIT_HMAC_KEY",
+        {"missing key": "", "weak key": "x", "equal keys": "a" * 32}.get(
+            fault, "b" * 32
+        ),
+    )
+    monkeypatch.delenv("PDF_AUDIT_DB_URL", raising=False)
+    monkeypatch.setenv(
+        "PDF_AUDIT_DB", "" if fault == "missing store" else str(tmp_path / "audit.db")
+    )
+    with pytest.raises(RuntimeError), TestClient(main.FastAPI(lifespan=main.lifespan)):
+        pass
+    assert "CONFIG_INVALID" in caplog.text
+
+
+@pytest.mark.parametrize("fault", ["missing", "mismatch", "expired"])
+def test_approval(client, approved_root, monkeypatch, tmp_path, fault):
+    import shutil
+
+    monkeypatch.setenv("REQUIRE_TEMPLATE_APPROVAL", "0")
+    source = TemplateManager(approved_root)
+    candidate = TemplateManager(tmp_path)
+    for old, new in zip(
+        source.paths("TW_KFS", "english"), candidate.paths("TW_KFS", "english")
+    ):
+        new.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(old, new)
+    approval = candidate.paths("TW_KFS", "english")[2]
+    if fault == "missing":
+        approval.unlink()
+    else:
+        record = json.loads(approval.read_text())
+        if fault == "mismatch":
+            record["mapping_sha256"] = "0" * 64
+        else:
+            record["expires_at"] = (
+                datetime.now(UTC) + timedelta(milliseconds=300)
+            ).isoformat()
+        approval.write_text(json.dumps(record))
+        if fault == "expired":
+            candidate.resolve("TW_KFS", "english")
+            time.sleep(0.31)
+    monkeypatch.setitem(main.app.state._state, "templates", candidate)
+    response = send(client)
+    assert (
+        response.status_code == 409
+        and response.json()["errorCode"] == "MAPPING_NOT_VERIFIED"
+    )
+    candidate.preload()
+    health = Health(candidate, main.app.state.sink, "test")
+    health.refresh()
+    assert (
+        health.registry["TW_KFS"]["availability"]["english"] == "MAPPING_NOT_VERIFIED"
+    )
+    assert "TEMPLATE_UNAVAILABLE" in health.snapshot["reasons"]
+
+
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "AUDIT_STORE_UNWRITABLE",
+        "TEMPLATE_UNAVAILABLE",
+        "SHUTTING_DOWN",
+        "CONFIG_INVALID",
+        "RECENT_RENDER_FAILURES",
+    ],
+)
+def test_health_reasons(client, monkeypatch, caplog, reason, tmp_path):
+    h = Health(main.app.state.templates, main.app.state.sink, "health-test")
+
+    def fail():
+        raise OSError()
+
+    if reason == "TEMPLATE_UNAVAILABLE":
+        h.manager = TemplateManager(tmp_path)
+        h.manager.preload()
+    if reason == "AUDIT_STORE_UNWRITABLE":
+        monkeypatch.setattr(h.sink, "probe", fail)
+    if reason == "CONFIG_INVALID":
+        monkeypatch.setattr(h.manager, "cached_document_types", fail)
+    h.stopping = reason == "SHUTTING_DOWN"
+    if reason == "RECENT_RENDER_FAILURES":
+        h.failed_at = time.monotonic()
+    caplog.set_level(logging.INFO)
+    h.refresh()
+    monkeypatch.setitem(main.app.state._state, "health", h)
+    response = client.get("/health")
+    assert response.status_code == 503 and reason in response.json()["reasons"]
+    assert any(
+        reason in json.loads(r.message)["reasons"]
+        for r in caplog.records
+        if '"health_state"' in r.message
+    )
+
+
+def test_watchdog(tmp_path):
+    script = """
+import main,time
+from fastapi.testclient import TestClient
+from pathlib import Path
+main.route_and_generate=lambda *args:time.sleep(15)
+with TestClient(main.app) as client:
+    client.post('/generate-pdf?language=hindi',content=Path('tests/fixtures/application-full.json').read_bytes())
+"""
+    env = {
+        **os.environ,
+        "APP_ENV": "development",
+        "ALLOW_UNAUTHENTICATED_DEV": "1",
+        "PDF_API_KEY": "",
+        "GENERATION_TIMEOUT_SECONDS": "1",
+        "PDF_AUDIT_DB": str(tmp_path / "log"),
+        "PDF_AUDIT_DB_URL": "",
+    }
+    res = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=Path(main.__file__).parent,
+        env=env,
+        capture_output=True,
+        timeout=12,
+    )
+    assert res.returncode == 124 and b"worker_timeout" in res.stderr
+
+
+def test_postgres():
+    url = os.getenv("TEST_POSTGRES_URL")
+    if not url:
+        pytest.skip("Set TEST_POSTGRES_URL to a disposable database")
+    sink = DatabaseSink(url=url)
+    sink.initialize(90)
+    sink.probe()
+    from uuid import uuid4
+
+    trace = uuid4().hex
+    sink.write(dict(trace_id=trace, timestamp=datetime.now(UTC).isoformat()))
+    with sink.connect() as db:
+        assert db.execute(
+            "SELECT count(*) FROM pdf_audit WHERE trace_id=%s", (trace,)
+        ).fetchone() == (1,)
+
+
+def test_invalid_bounds():
+    res = subprocess.run(
+        [sys.executable, "-c", "import settings"],
+        cwd=Path(main.__file__).parent,
+        env={**os.environ, "MAX_KFS_ROWS": "0"},
+        capture_output=True,
+    )
+    assert (
+        res.returncode
+        and b"CONFIG_INVALID" in res.stderr
+        and b"MAX_KFS_ROWS" in res.stderr
+    )
+
+
+def test_health_repeats_after_a_minute(client, monkeypatch, caplog):
+    from services import health
+
+    now = [100.0]
+    monkeypatch.setattr(health, "monotonic", lambda: now[0])
+    monitor = Health(main.app.state.templates, main.app.state.sink, "repeat")
+    monitor.stopping = True
+    caplog.set_level(logging.INFO)
+    monitor.refresh()
+    now[0] += 59
+    monitor.refresh()
+    now[0] += 1
+    monitor.refresh()
+    assert sum('"release": "repeat"' in r.message for r in caplog.records) == 2
+
+
+def test_field_diagnostic(approved_root):
+    from services.template_manager import validate_mapping
+    import pymupdf
+
+    template, mapping, _ = TemplateManager(approved_root).paths("TW_KFS", "english")
+    spec = json.loads(mapping.read_bytes())
+    spec["fields"]["borrower_name"]["alignment"] = "up"
+    with (
+        pymupdf.open(template) as doc,
+        pytest.raises(ValueError, match="fields.borrower_name.*alignment"),
+    ):
+        validate_mapping(spec, doc, "TW_KFS", "english")
+
+
+def test_concurrent_sqlite_startup(tmp_path):
+    database = tmp_path / "workers.db"
+    barrier = threading.Barrier(4)
+
+    def boot(index):
+        sink = DatabaseSink(path=database)
+        barrier.wait(timeout=5)
+        sink.initialize(90)
+        sink.write({"trace_id": str(index), "timestamp": datetime.now(UTC).isoformat()})
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(boot, range(4)))
+    with sqlite3.connect(database) as db:
+        assert db.execute("PRAGMA journal_mode").fetchone() == ("wal",)
+        assert db.execute("SELECT count(*) FROM pdf_audit").fetchone() == (4,)

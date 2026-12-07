@@ -31,17 +31,18 @@ def build_schedule_rows(schedule, columns):
 
 @phase("tableFragmentMs")
 def generate_table_pdf(rows, columns, *, row_height, font_size, available_height):
+    font_name = "Helvetica-Bold"
     widths = [c["width"] for c in columns]
     for row in rows:
         if any(
-            stringWidth(text, "Helvetica", font_size) > width - 6
+            stringWidth(text, font_name, font_size) > width - 6
             for text, width in zip(row, widths)
         ):
             raise DocumentError(
                 "FIELD_OVERFLOW", "Repayment value exceeds its approved column width."
             )
     style = [
-        ("FONTNAME", (0, 0), (-1, -1), "Helvetica"),
+        ("FONTNAME", (0, 0), (-1, -1), font_name),
         ("FONTSIZE", (0, 0), (-1, -1), font_size),
         ("LEADING", (0, 0), (-1, -1), font_size * 1.2),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),

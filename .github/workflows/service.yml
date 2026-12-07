@@ -1,0 +1,26 @@
+name: Service checks
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: disposable
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 3s --health-timeout 3s --health-retries 10
+    env:
+      TEST_POSTGRES_URL: postgresql://postgres:disposable@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --require-hashes -r requirements.lock
+      - run: pip install ruff pytest pytest-cov httpx pip-audit
+      - run: ruff check .
+      - run: python -m pytest --cov=main --cov=settings --cov=models --cov=services tests
+      - run: pip-audit -r requirements.lock
+      - run: docker build -t pdf-service .

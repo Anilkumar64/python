@@ -1,0 +1,378 @@
+{
+  "requestMetadata": {
+    "requestId": "TW-APP-20261201-0001",
+    "requestTimestamp": "2026-12-01T10:35:00+05:30",
+    "sourceSystem": "SFDC",
+    "businessUnit": "TW",
+    "formType": "DIGITAL_APPLICATION_FORM",
+    "formVersion": "1"
+  },
+  "application": {
+    "salesforceOpportunityId": "00600000000A001",
+    "caseId": "TW-621001",
+    "applicationType": "TOP_UP",
+    "contractNumber": "TW-C-77001",
+    "rcNumber": "MH12AB1001",
+    "purposeOfLoan": "OTHER",
+    "otherLoanPurpose": "Vehicle repairs",
+    "caseType": "general",
+    "webtopId": "WT-120401"
+  },
+  "applicant": {
+    "applicantRole": "PRIMARY",
+    "salutation": "Ms",
+    "firstName": "Asha",
+    "middleName": "Devi",
+    "lastName": "Rao",
+    "dateOfBirth": "1994-04-16",
+    "gender": "FEMALE",
+    "maritalStatus": "SINGLE",
+    "mothersMaidenName": "Meera Sen",
+    "mobileNumber": "0000011001",
+    "emailAddress": "asha@example.test",
+    "photo": {
+      "fileName": "synthetic.png",
+      "contentType": "image/png",
+      "encoding": "base64",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNoAAAAggCBd81ytgAAAABJRU5ErkJggg=="
+    },
+    "identityDetails": {
+      "panAvailable": true,
+      "panNumber": "TESTP1234Z",
+      "form60OrForm97Applicable": false,
+      "alternateIdType": "Passport",
+      "alternateIdNumber": "T0000011",
+      "alternateIdExpiryDate": "2032-01-01",
+      "ckycNumber": "000000000001001"
+    },
+    "disabilityDetails": {
+      "personWithDisability": true,
+      "disabilityType": "Locomotor",
+      "disabilityPercentage": 45,
+      "udidNumber": "TEST-UDID-101",
+      "udidEnrollmentNumber": "TEST-ENR-101",
+      "udidCardType": "Temporary",
+      "udidValidity": "2030-01-01",
+      "udidIssueDate": "2025-01-02",
+      "udidExpiryDate": "2030-01-01",
+      "udidCardColor": "yellow"
+    }
+  },
+  "residentialAddress": {
+    "addressType": "CURRENT",
+    "addressLine1": "1 Hill Rd",
+    "addressLine2": "Flat 2",
+    "addressLine3": "Wing B",
+    "landmark": "Library",
+    "locality": "Aundh",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "postalCode": "411007",
+    "country": "India",
+    "yearsAtAddress": 5,
+    "monthsAtAddress": 1,
+    "yearsInCurrentCity": 5,
+    "monthsInCurrentCity": 1
+  },
+  "permanentAddress": {
+    "addressType": "PERMANENT",
+    "sameAsCurrentAddress": true,
+    "addressLine1": "1 Hill Rd",
+    "addressLine2": "Flat 2",
+    "addressLine3": "Wing B",
+    "landmark": "Library",
+    "locality": "Aundh",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "postalCode": "411007",
+    "country": "India",
+    "ownershipType": "Owned"
+  },
+  "employmentDetails": {
+    "employmentType": "Self Employed",
+    "companyOrFirmName": "Example Mobility Ltd",
+    "designation": "Analyst",
+    "department": "Operations",
+    "natureOfBusiness": "Retail",
+    "currentBusinessStabilityYears": 3.0,
+    "totalBusinessStabilityYears": 4.0,
+    "sourceOfIncome": "Business",
+    "otherIncomeSource": "Rent",
+    "monthlyIncome": 53000,
+    "grossYearlyIncome": 636000,
+    "officeAddress": {
+      "addressLine1": "12 Market Rd",
+      "addressLine2": "Flat 2",
+      "addressLine3": "Wing B",
+      "landmark": "Library",
+      "locality": "Aundh",
+      "city": "Pune",
+      "state": "Maharashtra",
+      "postalCode": "411007",
+      "country": "India"
+    }
+  },
+  "references": [
+    {
+      "referenceSequence": 1,
+      "firstName": "Ravi",
+      "lastName": "Sen",
+      "relationshipWithApplicant": "Friend",
+      "mobileNumber": "0000012101",
+      "landlineNumber": "00000101",
+      "stdCode": "020",
+      "address": {
+        "addressLine1": "1 Example Road",
+        "city": "Pune",
+        "state": "Maharashtra",
+        "postalCode": "411007",
+        "country": "India"
+      }
+    },
+    {
+      "referenceSequence": 2,
+      "firstName": "Mira",
+      "lastName": "Das",
+      "relationshipWithApplicant": "Colleague",
+      "mobileNumber": "0000012102",
+      "landlineNumber": "00000102",
+      "stdCode": "020",
+      "address": {
+        "addressLine1": "2 Example Road",
+        "city": "Pune",
+        "state": "Maharashtra",
+        "postalCode": "411007",
+        "country": "India"
+      }
+    }
+  ],
+  "dealerDetails": {
+    "dealerName": "Test Motors",
+    "dealerCode": "TEST-D04",
+    "branchCode": "PUN-04",
+    "creCode": "TEST-63",
+    "salesRepresentativeName": "Tara Sen"
+  },
+  "assets": [
+    {
+      "assetSequence": 1,
+      "manufacturer": "Honda",
+      "vehicleName": "Activa",
+      "modelOrVariant": "125 Disc",
+      "quantity": 1,
+      "vehicleCost": 100000,
+      "currency": "INR"
+    }
+  ],
+  "schemeDetails": {
+    "currency": "INR",
+    "loanAmount": 80000,
+    "ltvPercentage": 80,
+    "tenureMonths": 24,
+    "irrPercentagePerAnnum": 15,
+    "roiPercentagePerAnnum": 8.18,
+    "emiAmount": 3878.93,
+    "processingFeePercentage": 1.0,
+    "documentationCharges": 0,
+    "postDisbursalDocumentCharges": 250.0,
+    "stampDuty": 10.0,
+    "dsaSubvention": 0.0,
+    "dealerSubvention": 0.0
+  },
+  "relationshipDeclarations": {
+    "relatedToDirector": true,
+    "relatedToSeniorOfficer": false,
+    "relatedPersons": [
+      {
+        "name": "Reva Sen",
+        "designation": "Director",
+        "relationship": "Sibling"
+      }
+    ]
+  },
+  "consents": {
+    "applicationDetailsVerified": true,
+    "irrAndRoiDifferenceUnderstood": true,
+    "ckycCommunicationConsent": true,
+    "insuranceCommunicationConsent": true,
+    "marketingCommunicationConsent": false,
+    "informationSharingConsent": true,
+    "uidaiRegisteredMobileDeclaration": true,
+    "referenceContactConsent": true,
+    "privacyPolicyAccepted": true,
+    "termsAndConditionsAccepted": true
+  },
+  "documents": [
+    {
+      "documentType": "PROOF_OF_ADDRESS",
+      "mandatory": true,
+      "submitted": true
+    },
+    {
+      "documentType": "PROOF_OF_IDENTITY",
+      "mandatory": true,
+      "submitted": true
+    },
+    {
+      "documentType": "SALARY_SLIPS",
+      "mandatory": false,
+      "submitted": false
+    },
+    {
+      "documentType": "BANK_STATEMENT",
+      "mandatory": false,
+      "submitted": true
+    },
+    {
+      "documentType": "INCOME_TAX_RETURN",
+      "mandatory": false,
+      "submitted": true
+    },
+    {
+      "documentType": "ENACH_OR_EMANDATE",
+      "mandatory": false,
+      "submitted": true
+    },
+    {
+      "documentType": "PDC",
+      "mandatory": false,
+      "submitted": false
+    },
+    {
+      "documentType": "RESIDENCE_OWNERSHIP_PROOF",
+      "mandatory": false,
+      "submitted": false
+    },
+    {
+      "documentType": "ADDITIONAL_DOCUMENT",
+      "mandatory": false,
+      "submitted": false
+    },
+    {
+      "documentType": "UDID",
+      "mandatory": false,
+      "submitted": true
+    }
+  ],
+  "digitalAcceptance": {
+    "accepted": true,
+    "acceptedDateTime": "2026-12-01T10:35:00+05:30",
+    "acceptanceIpAddress": "192.0.2.1",
+    "acceptanceChannel": "MOBILE",
+    "applicantRole": "PRIMARY"
+  },
+  "coApplicant": {
+    "applicant": {
+      "applicantRole": "CO-APPLICANT",
+      "salutation": "Ms",
+      "firstName": "Kiran",
+      "middleName": "",
+      "lastName": "Sen",
+      "dateOfBirth": "1994-04-16",
+      "gender": "OTHERS",
+      "maritalStatus": "SINGLE",
+      "mothersMaidenName": "Meera Sen",
+      "mobileNumber": "0000011001",
+      "emailAddress": "asha@example.test",
+      "photo": {
+        "fileName": "synthetic.png",
+        "contentType": "image/png",
+        "encoding": "base64",
+        "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNoAAAAggCBd81ytgAAAABJRU5ErkJggg=="
+      },
+      "identityDetails": {
+        "panAvailable": true,
+        "panNumber": "TESTP1234Z",
+        "form60OrForm97Applicable": false,
+        "alternateIdType": "Passport",
+        "alternateIdNumber": "T0000011",
+        "alternateIdExpiryDate": "2032-01-01",
+        "ckycNumber": "000000000001001"
+      },
+      "disabilityDetails": {
+        "personWithDisability": true,
+        "disabilityType": "Locomotor",
+        "disabilityPercentage": 45,
+        "udidNumber": "TEST-UDID-101",
+        "udidEnrollmentNumber": "TEST-ENR-101",
+        "udidCardType": "Temporary",
+        "udidValidity": "2030-01-01",
+        "udidIssueDate": "2025-01-02",
+        "udidExpiryDate": "2030-01-01",
+        "udidCardColor": "yellow"
+      }
+    },
+    "employmentDetails": {
+      "employmentType": "Self Employed",
+      "companyOrFirmName": "Example Mobility Ltd",
+      "designation": "Analyst",
+      "department": "Operations",
+      "natureOfBusiness": "Retail",
+      "currentBusinessStabilityYears": 3.0,
+      "totalBusinessStabilityYears": 4.0,
+      "sourceOfIncome": "Business",
+      "otherIncomeSource": "Rent",
+      "monthlyIncome": 53000,
+      "grossYearlyIncome": 636000,
+      "officeAddress": {
+        "addressLine1": "12 Market Rd",
+        "addressLine2": "Flat 2",
+        "addressLine3": "Wing B",
+        "landmark": "Library",
+        "locality": "Aundh",
+        "city": "Pune",
+        "state": "Maharashtra",
+        "postalCode": "411007",
+        "country": "India"
+      }
+    },
+    "residentialAddress": {
+      "addressType": "CURRENT",
+      "addressLine1": "1 Hill Rd",
+      "addressLine2": "Flat 2",
+      "addressLine3": "Wing B",
+      "landmark": "Library",
+      "locality": "Aundh",
+      "city": "Pune",
+      "state": "Maharashtra",
+      "postalCode": "411007",
+      "country": "India",
+      "yearsAtAddress": 5,
+      "monthsAtAddress": 1,
+      "yearsInCurrentCity": 5,
+      "monthsInCurrentCity": 1
+    },
+    "permanentAddress": {
+      "addressType": "PERMANENT",
+      "sameAsCurrentAddress": true,
+      "addressLine1": "1 Hill Rd",
+      "addressLine2": "Flat 2",
+      "addressLine3": "Wing B",
+      "landmark": "Library",
+      "locality": "Aundh",
+      "city": "Pune",
+      "state": "Maharashtra",
+      "postalCode": "411007",
+      "country": "India",
+      "ownershipType": "Owned"
+    },
+    "digitalAcceptance": {
+      "accepted": true,
+      "acceptedDateTime": "2026-12-01T10:35:00+05:30",
+      "acceptanceIpAddress": "192.0.2.1",
+      "acceptanceChannel": "MOBILE",
+      "applicantRole": "PRIMARY"
+    },
+    "application": {
+      "salesforceOpportunityId": "00600000000A001",
+      "caseId": "TW-621001",
+      "applicationType": "TOP_UP",
+      "contractNumber": "TW-C-77001",
+      "rcNumber": "MH12AB1001",
+      "purposeOfLoan": "OTHER",
+      "otherLoanPurpose": "Vehicle repairs",
+      "caseType": "general",
+      "webtopId": "WT-120401"
+    }
+  }
+}

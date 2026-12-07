@@ -12,5 +12,11 @@
 !config/**/*.json
 !templates/
 !templates/**/*.pdf
-!config/kfs/
-!templates/kfs/
+!config/**/
+!templates/**/
+!config/**/fonts/*.ttf
+!config/**/fonts/LICENSE*
+!config/**/.gitkeep
+!templates/**/.gitkeep
+**/__pycache__/
+**/*.pyc

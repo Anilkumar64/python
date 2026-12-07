@@ -1,0 +1,93 @@
+"""Serve only GET /health on a separate port, independently of rendering and libpq."""
+
+import asyncio
+import json
+import os
+from pathlib import Path
+import sys
+import time
+import uvicorn
+from services.health import health_log
+
+
+class Listener:
+    def __init__(self, directory, master, workers):
+        self.directory = Path(directory)
+        self.children = Path(f"/proc/{master}/task/{master}/children")
+        self.workers = workers
+        self.max_age = 3 * float(os.getenv("HEALTH_REFRESH_SECONDS", "5"))
+        self.body = b'{"status":"DOWN","reasons":["HEALTH_STATE_STALE"]}'
+        self.status = 503
+        self.last = None
+        self.at = 0
+        self.release = os.getenv("PDF_SERVICE_RELEASE", "3.0")
+
+    def poll(self):
+        reasons = set()
+        try:
+            children = set(self.children.read_text().split()) - {str(os.getpid())}
+            if len(children) < self.workers:
+                reasons.add("HEALTH_STATE_STALE")
+            for pid in children:
+                try:
+                    updated, worker_reasons = json.loads(
+                        (self.directory / pid).read_bytes()
+                    )
+                    reasons.update(worker_reasons)
+                    if time.monotonic() - updated > self.max_age:
+                        reasons.add("HEALTH_STATE_STALE")
+                except (FileNotFoundError, ValueError):
+                    reasons.add("HEALTH_STATE_STALE")
+        except Exception:
+            reasons.add("CONFIG_INVALID")
+        reasons = sorted(reasons)
+        self.status = 503 if reasons else 200
+        self.body = json.dumps(
+            dict(status="DOWN" if reasons else "UP", reasons=reasons),
+            separators=(",", ":"),
+        ).encode()
+        if reasons != self.last or reasons and time.monotonic() - self.at >= 60:
+            health_log(self.release, reasons, ["worker aggregate"])
+            self.last, self.at = reasons, time.monotonic()
+
+    async def run(self):
+        while True:
+            self.poll()
+            await asyncio.sleep(0.01)
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "lifespan":
+            await receive()
+            task = asyncio.create_task(self.run())
+            await send({"type": "lifespan.startup.complete"})
+            await receive()
+            task.cancel()
+            await send({"type": "lifespan.shutdown.complete"})
+            return
+        available = scope["path"] == "/health" and scope["method"] == "GET"
+        body = self.body if available else b"{}"
+        await send(
+            {
+                "type": "http.response.start",
+                "status": self.status if available else 404,
+                "headers": [
+                    (b"content-type", b"application/json"),
+                    (b"cache-control", b"no-store"),
+                    (b"content-length", str(len(body)).encode()),
+                ],
+            }
+        )
+        await send({"type": "http.response.body", "body": body})
+
+
+if __name__ == "__main__":
+    fd, directory, master, count = sys.argv[1:]
+    uvicorn.run(
+        Listener(directory, master, int(count)),
+        fd=int(fd),
+        access_log=False,
+        log_level="warning",
+        lifespan="on",
+        server_header=False,
+        date_header=False,
+    )

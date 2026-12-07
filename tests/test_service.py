@@ -1,0 +1,88 @@
+import json
+from pathlib import Path
+
+import pymupdf
+import pytest
+
+
+NAMES = dict(
+    english="Ravi",
+    assamese="আশা",
+    bengali="রিয়া",
+    gujarati="આશા",
+    hindi="आशा",
+    kannada="ಆಶಾ",
+    malayalam="ആശ",
+    marathi="आशा",
+    odia="ଆଶା",
+    tamil="ஆஷா",
+    telugu="ఆశ",
+)
+
+
+def payload(kind, language):
+    folder = Path(__file__).parent / "fixtures"
+    body = json.loads(
+        (
+            folder / ("kfs.json" if kind == "kfs" else "application-full.json")
+        ).read_bytes()
+    )
+    if kind == "kfs":
+        body["borrowerDetails"]["accountName"] = NAMES[language]
+    else:
+        body["applicant"]["fullName"] = NAMES[language]
+        body["requestMetadata"]["hasCoApplicant"] = kind == "joint"
+        body["coApplicant"]["applicant"]["fullName"] = "Joint Marker"
+    return body
+
+
+@pytest.mark.parametrize(
+    "kind,lang",
+    [
+        (k, lang)
+        for k in ("single", "joint", "kfs")
+        for lang in NAMES
+        if lang != "english" or k == "kfs"
+    ],
+)
+def test_golden(client, kind, lang):
+    res = client.post(
+        "/generate-pdf", params={"language": lang}, json=payload(kind, lang)
+    )
+    assert res.status_code == 200, res.content[:150]
+    with pymupdf.open(stream=res.content) as doc:
+        text = "\n".join(p.get_text() for p in doc)
+        from services.template_manager import TemplateManager
+
+        manager = TemplateManager()
+        _, field_map, _ = manager.paths(
+            "TW_KFS" if kind == "kfs" else "TW_APPLICATION_FORM", lang, kind == "single"
+        )
+        mapping = json.loads(field_map.read_bytes())
+        field = mapping["fields"][
+            "borrower_name" if kind == "kfs" else "applicant_name"
+        ]
+        box = (
+            pymupdf.Rect(field["rect"])
+            if "rect" in field
+            else pymupdf.Rect(
+                field["x"],
+                field["y"] - 12,
+                field["x"] + field["max_width"],
+                field["y"] + 4,
+            )
+        )
+        value = doc[field["page"] - 1].get_text(clip=box)
+        assert NAMES[lang] in value and not any(c in value for c in ("�", "□", "▯"))
+
+        if kind == "kfs":
+            assert len(doc) == {
+                "assamese": 5,
+                "bengali": 5,
+                "kannada": 5,
+                "odia": 7,
+                "tamil": 7,
+            }.get(lang, 6)
+            assert "04/12/2026" in text and "1,010.00" in text
+        else:
+            assert len(doc) == 4 and ("Joint Marker" in text) == (kind == "joint")

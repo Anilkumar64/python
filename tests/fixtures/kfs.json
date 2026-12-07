@@ -1,0 +1,214 @@
+{
+  "metadata": {
+    "sourceSystem": "SFDC",
+    "documentType": "TWO_WHEELER_LOAN_KFS",
+    "documentName": "Key Facts Statement",
+    "loanApplicationId": "TEST-KFS-1",
+    "applicantId": "TEST-BOR-31",
+    "webtopId": "TEST-WEB-735",
+    "generatedDate": "2026-11-30",
+    "currency": "INR"
+  },
+  "applicationDetails": {
+    "opportunityId": "TEST-KFS-1",
+    "applicationName": "Sample TW",
+    "webtopId": "TEST-WEB-735",
+    "schemeName": "Test Plan",
+    "recordTypeDeveloperName": "Two_Wheeler",
+    "isTwoWheelerTopUp": false,
+    "createdDate": "2026-11-30",
+    "initialRequestedLoanAmount": 1000,
+    "requiredLoanAmount": 1000,
+    "approvedLoanAmount": 1000,
+    "requiredLoanTenureMonths": 1,
+    "emiAmount": 1010,
+    "requiredLoanInterestRate": 12,
+    "emiStartDate": "2026-12-04",
+    "interestStartDate": "2026-11-30",
+    "mandateStartDate": "2026-12-04",
+    "mandateEndDate": "2026-12-04",
+    "totalDownPayment": 2500,
+    "dealerId": "TEST-DEALER",
+    "dealerName": "Example Motors",
+    "dealerCode": "TEST-D04"
+  },
+  "borrowerDetails": {
+    "applicantId": "TEST-BOR-31",
+    "applicantName": "Ravi Rao",
+    "accountId": "TEST-ACCOUNT",
+    "accountName": "Ravi Rao",
+    "accountRecordType": "Individual",
+    "role": "Applicant",
+    "mobileNumber": "0000003831",
+    "ipAddress": "192.0.2.1",
+    "residentialAddress": {
+      "addressId": null,
+      "fullAddress": null,
+      "addressLine1": "8 Sample Road",
+      "addressLine2": null,
+      "locality": null,
+      "landmark": null,
+      "city": "Pune",
+      "state": null,
+      "pincode": "411007",
+      "accommodationType": null,
+      "yearsInCurrentAddress": null,
+      "monthsInCurrentAddress": null,
+      "yearsInCurrentCity": null,
+      "monthsInCurrentCity": null,
+      "stdCode": null,
+      "landline": null
+    }
+  },
+  "customerAcceptance": {
+    "applicantId": "TEST-BOR-31",
+    "role": "Applicant",
+    "termsAndConditionsAccepted": true,
+    "otpConsentDateTime": "2026-11-30T10:00:00+05:30",
+    "otpCaptureDateTime": "2026-11-30T10:01:00+05:30",
+    "eSignDateTime": "2026-11-30T10:02:00+05:30",
+    "ipAddress": "192.0.2.1",
+    "mobileNumber": "0000003831"
+  },
+  "loanDetails": {
+    "loanAmount": 1000,
+    "loanTenureMonths": 1,
+    "interestRate": 12,
+    "emiAmount": 1010,
+    "interestRateType": "Fixed",
+    "repaymentType": "Rate Based",
+    "repaymentFrequency": "Monthly",
+    "repaymentDueDay": 4,
+    "repaymentMode": "NACH",
+    "disbursementDate": "2026-11-30",
+    "installmentStartDate": "2026-12-04",
+    "interestStartDate": "2026-11-30",
+    "netDisbursementAmount": 1000,
+    "totalInterest": 10,
+    "totalRepaymentAmount": 1010,
+    "brokenPeriodInterest": 0,
+    "annualPercentageRate": 12
+  },
+  "financedAssetDetails": {
+    "financedProductId": "TEST-TW",
+    "manufacturer": "Honda",
+    "vehicleModel": "Activa",
+    "registrationNumber": "TEST-831",
+    "assetCost": 3500,
+    "dealerSubvention": 0,
+    "dsaSubvention": 0,
+    "deliveryOrderGenerationDate": "2026-11-30",
+    "numberOfAdvanceEMIs": 0,
+    "advanceEMIAmount": 0
+  },
+  "feeAndCharges": {
+    "processingFee": {
+      "grossAmount": 0,
+      "amountExcludingGST": 0
+    },
+    "additionalProcessingFee": {
+      "grossAmount": null,
+      "amountExcludingGST": null,
+      "displayLabel": null
+    },
+    "documentCharges": {
+      "grossAmount": 0,
+      "amountExcludingGST": 0
+    },
+    "stampCharges": {
+      "amount": null,
+      "displayCondition": null
+    },
+    "cppInsurance": {
+      "grossAmount": 0,
+      "amountExcludingGST": 0
+    },
+    "hdfcInsurance": {
+      "grossAmount": 0,
+      "amountExcludingGST": 0
+    },
+    "aigInsurance": {
+      "grossAmount": 0,
+      "amountExcludingGST": 0
+    },
+    "totalInsuranceValue": 0,
+    "bpiCharges": 0,
+    "gstRate": 18,
+    "feeChargesPayable": 0,
+    "payableToTCL": 0,
+    "payableToThirdPartyToTCL": 0,
+    "feeChargesGST": 0,
+    "totalAmountPayable": 1010,
+    "netDisbursementAmount": 1000
+  },
+  "aprCalculation": {
+    "annualPercentageRate": 12,
+    "additionalAnnualPercentageRate": null,
+    "calculationSource": "RPS_API"
+  },
+  "repaymentSchedule": {
+    "scheduleVersion": "V1",
+    "scheduleSource": "TW_RPS_APRAPI",
+    "totalInstallments": 1,
+    "currency": "INR",
+    "columns": [
+      "installmentNumber",
+      "dueDate",
+      "openingPrincipal",
+      "principalAmount",
+      "interestAmount",
+      "installmentAmount"
+    ],
+    "installments": [
+      {
+        "installmentNumber": 1,
+        "dueDate": "2026-12-04",
+        "openingPrincipal": 1000,
+        "principalAmount": 1000,
+        "interestAmount": 10,
+        "installmentAmount": 1010
+      }
+    ],
+    "totalPrincipal": 1000,
+    "totalInterest": 10,
+    "totalRepayment": 1010,
+    "scheduleAsOfDate": "30/11/2026",
+    "scheduleNote": "The repayment schedule and its figures are as of the schedule generation date and may vary based on the applicable disbursement date."
+  },
+  "contingentCharges": [
+    {
+      "chargeName": "Delayed payment penal charges",
+      "chargeDescription": "3% per month on the defaulted amount; annualized penal charge of 36%"
+    },
+    {
+      "chargeName": "Cheque or payment instrument dishonour",
+      "chargeDescription": "Rs. 600 per instrument per instance"
+    },
+    {
+      "chargeName": "Mandate rejection",
+      "chargeDescription": "Rs. 450, subject to the condition stated in the KFS"
+    },
+    {
+      "chargeName": "Foreclosure",
+      "chargeDescription": "5% of the principal outstanding at the time of foreclosure"
+    }
+  ],
+  "qualitativeInformation": {
+    "recoveryAgentClause": null,
+    "grievanceRedressalClause": null,
+    "nodalGrievanceOfficerName": null,
+    "nodalGrievanceOfficerPhone": null,
+    "nodalGrievanceOfficerEmail": null,
+    "loanTransferOrSecuritization": null,
+    "collaborativeLendingDetails": null
+  },
+  "conditionalInformation": {
+    "kfsCutOffDate": null,
+    "kfsCutOffDateV2": null,
+    "kfsCutOffDateV4": null,
+    "kfsCutOffDateV5": null,
+    "labelChange": null,
+    "isTwoWheelerTopUp": null,
+    "repaymentScheduleVersion": null
+  }
+}

@@ -29,10 +29,12 @@ class Entry:
     size: float
     minimum: float
     final_page: bool = False
+    regional: bool = False
 
 
 @dataclass
 class Manifest:
+    photo_regions: dict = field(default_factory=dict)
     configured: set = field(default_factory=set)
     skipped: dict = field(default_factory=dict)
     entries: list = field(default_factory=list)
@@ -121,6 +123,33 @@ def verify_schedule_geometry(doc, original, manifest, table):
     check(expected_clips == manifest.clips)
 
 
+def verify_application_fields(page, entries):
+    # Each static application field appends one text drawing operation. Check its
+    # visible ink instead of the font line box, which includes unused leading.
+    if not entries:
+        return
+    spans = page.get_texttrace()[-len(entries):]
+    boxes = page.get_bboxlog()
+    occupied = []
+    check(len(spans) == len(entries))
+    for entry, span in zip(entries, spans):
+        check(abs(span["size"] - entry.size) < 0.02 and entry.size >= entry.minimum)
+        kind, bounds = boxes[span["seqno"]]
+        if entry.regional:
+            check(kind == "ignore-text" and span["seqno"] > 0)
+            image_kind, bounds = boxes[span["seqno"] - 1]
+            check(image_kind == "fill-imgmask")
+            ink = fitz.Rect(bounds)
+            check(entry.text in page.get_text(clip=entry.rect + (-1, -3, 4, 3)))
+        else:
+            check("".join(chr(char[0]) for char in span["chars"]) == entry.text)
+            check(kind == "fill-text")
+            ink = fitz.Rect(bounds) + (1, 1, -1, -1)
+        check(page.rect.contains(entry.rect) and (entry.rect + (-0.2, -0.2, 0.2, 0.2)).contains(ink))
+        check(not any(ink.intersects(other) for other in occupied))
+        occupied.append(ink)
+
+
 @phase("outputValidationMs")
 def validate_output(
     data, original, manifest, expected_rows=(), table=None, schedule=None
@@ -183,7 +212,7 @@ def validate_output(
                     and dest.rotation == page.rotation
                     and not dest.rect.is_empty
                 )
-                if i not in touched:
+                if i not in touched and i not in manifest.photo_regions:
                     check(digest(dest) == digest(page))
                 else:
                     permitted = [
@@ -191,6 +220,8 @@ def validate_output(
                         for e in manifest.entries
                         if not e.final_page and e.page == i
                     ]
+                    if i in manifest.photo_regions:
+                        permitted.append(manifest.photo_regions[i])
                     if i == manifest.schedule_page:
                         permitted.extend(
                             fitz.Rect(table[key]) for key in ("body_rect", "notes_rect")
@@ -203,10 +234,22 @@ def validate_output(
                     check_preserved(page, dest, permitted)
             block_cache = {}
             occupied = {}
-            for e in manifest.entries:
+            if manifest.photo_regions:
+                for index, page in enumerate(doc):
+                    verify_application_fields(page, [e for e in manifest.entries if e.page == index])
+            for e in (() if manifest.photo_regions else manifest.entries):
                 index = e.page if e.final_page else manifest.relocated(e.page)
                 page = doc[index]
                 check(page.rect.contains(e.rect) and e.size >= e.minimum)
+                if e.regional:
+                    check(e.text in page.get_text(clip=e.rect + (-1, -3, 4, 3)))
+                    masks = [fitz.Rect(bounds) for kind, bounds in page.get_bboxlog()
+                             if kind == "fill-imgmask" and (e.rect + (-0.2,-0.2,0.2,0.2)).contains(fitz.Rect(bounds))]
+                    check(len(masks) == 1)
+                    previous = occupied.setdefault(index, [])
+                    check(not any(masks[0].intersects(other) for other in previous))
+                    previous.extend(masks)
+                    continue
                 # Match complete spans of the inserted size and within its field.
                 lines = []
                 field_spans = []

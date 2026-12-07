@@ -3,7 +3,7 @@
 from decimal import Decimal
 from typing import Dict, List, Literal, Optional, Union
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, StrictBool, field_validator
 
 Language = Literal[
     "english",
@@ -23,6 +23,7 @@ Scalar = Union[str, bool, int, Decimal, None]
 
 
 class GeneratePdfRequest(BaseModel):
+    hasCoApplicant: Optional[StrictBool] = None
     requestId: Optional[str] = Field(
         None,
         description="Caller correlation id (Salesforce sends Opportunity Id + timestamp)",

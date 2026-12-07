@@ -1,16 +1,20 @@
+from services.health import health_log
 import os
 
 
-def positive(name, default, minimum=1):
-    value = int(os.getenv(name, default))
-    if value < minimum:
-        raise ValueError(f"Invalid setting {name}")
-    return value
+def positive(name, default, minimum=1, maximum=2**31 - 1):
+    try:
+        value = int(os.getenv(name, default))
+        if not minimum <= value <= maximum:
+            raise ValueError
+        return value
+    except ValueError:
+        health_log(os.getenv("PDF_SERVICE_RELEASE", "3.0"), ["CONFIG_INVALID"], [name])
+        raise ValueError(f"Invalid setting {name}") from None
 
 
 MAX_REQUEST_BYTES = positive("MAX_REQUEST_BYTES", 1048576)
 MAX_PDF_BYTES = positive("MAX_PDF_BYTES", 1048576)
 MAX_DATA_KEYS = positive("MAX_DATA_KEYS", 500)
 MAX_KFS_ROWS = positive("MAX_KFS_ROWS", 120)
-MAX_QUEUE = positive("MAX_QUEUED_REQUESTS", 2, 0)
 TIMEOUT = positive("GENERATION_TIMEOUT_SECONDS", 30)

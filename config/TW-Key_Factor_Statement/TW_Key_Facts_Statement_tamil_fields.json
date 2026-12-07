@@ -1,0 +1,621 @@
+{
+  "document_type": "TW_KFS",
+  "language": "tamil",
+  "defaults": {
+    "font_name": "helv",
+    "font_size": 7.5,
+    "minimum_font_size": 6,
+    "alignment": "left",
+    "null_policy": "na",
+    "overflow_policy": "error",
+    "color": [
+      0,
+      0,
+      0
+    ]
+  },
+  "fields": {
+    "borrower_name": {
+      "type": "textbox",
+      "page": 1,
+      "rect": [
+        295.6666666666667,
+        115.65079345703126,
+        560.875,
+        132.85079345703124
+      ],
+      "required": true,
+      "null_policy": "error"
+    },
+    "borrower_constitution": {
+      "type": "text",
+      "page": 1,
+      "required": false,
+      "x": 295.6666666666667,
+      "y": 141.1334432154848,
+      "font_size": 6.914092491873383,
+      "max_width": 265.2083333333333
+    },
+    "borrower_address": {
+      "type": "text",
+      "page": 1,
+      "required": false,
+      "x": 295.6666666666667,
+      "y": 151.53345434751608,
+      "font_size": 6.914136913383102,
+      "max_width": 265.2083333333333
+    },
+    "coborrower_name": {
+      "type": "textbox",
+      "page": 1,
+      "rect": [
+        295.6666666666667,
+        154.45078125,
+        560.875,
+        171.65078125
+      ],
+      "required": false,
+      "null_policy": "blank"
+    },
+    "coborrower_constitution": {
+      "type": "text",
+      "page": 1,
+      "required": false,
+      "x": 295.6666666666667,
+      "y": 179.93343100845354,
+      "font_size": 6.914092491873383,
+      "max_width": 265.2083333333333,
+      "null_policy": "blank"
+    },
+    "coborrower_address": {
+      "type": "text",
+      "page": 1,
+      "required": false,
+      "x": 295.6666666666667,
+      "y": 190.43124054062073,
+      "font_size": 7.005112165288091,
+      "max_width": 265.2083333333333,
+      "null_policy": "blank"
+    },
+    "date_of_kfs": {
+      "type": "text",
+      "page": 1,
+      "required": false,
+      "x": 178.8000030517578,
+      "y": 70.93828160762787,
+      "font_size": 7.5,
+      "max_width": 382.0749969482422
+    },
+    "webtop_no": {
+      "type": "textbox",
+      "page": 1,
+      "rect": [
+        243.1999969482422,
+        280.2727478027344,
+        338.70001220703125,
+        304.15078125
+      ],
+      "required": false
+    },
+    "sanctioned_loan_amount": {
+      "type": "textbox",
+      "page": 1,
+      "rect": [
+        339.95001220703125,
+        304.80078125,
+        561.625,
+        318.80078125
+      ],
+      "required": true,
+      "null_policy": "error",
+      "format": "currency",
+      "alignment": "center",
+      "vertical_alignment": "middle"
+    },
+    "loan_term": {
+      "type": "textbox",
+      "page": 1,
+      "rect": [
+        339.95001220703125,
+        400.4007568359375,
+        561.625,
+        414.4007568359375
+      ],
+      "required": false,
+      "alignment": "center",
+      "vertical_alignment": "middle"
+    },
+    "number_of_epis": {
+      "type": "textbox",
+      "page": 1,
+      "rect": [
+        222.4499969482422,
+        460.7007751464844,
+        271.54998779296875,
+        604.000732421875
+      ],
+      "required": false,
+      "alignment": "center",
+      "vertical_alignment": "middle"
+    },
+    "epi_amount": {
+      "type": "textbox",
+      "page": 1,
+      "rect": [
+        272.04998779296875,
+        460.7007751464844,
+        378.0499979654948,
+        604.000732421875
+      ],
+      "required": false,
+      "format": "currency",
+      "alignment": "center",
+      "vertical_alignment": "middle"
+    },
+    "interest_rate": {
+      "type": "textbox",
+      "page": 1,
+      "rect": [
+        222.4499969482422,
+        604.500732421875,
+        271.54998779296875,
+        642.30078125
+      ],
+      "required": false,
+      "placeholder": "<IRR %>",
+      "placeholder_rect": [
+        227.85000610351562,
+        605.55078125,
+        267.8699951171875,
+        617.55078125
+      ],
+      "alignment": "center",
+      "vertical_alignment": "middle"
+    },
+    "processing_fee": {
+      "type": "textbox",
+      "page": 2,
+      "rect": [
+        272.7624994913737,
+        132.9007568359375,
+        348.45001220703125,
+        147.9007568359375
+      ],
+      "required": false,
+      "format": "currency",
+      "alignment": "center",
+      "vertical_alignment": "middle"
+    },
+    "hdfc_life_insurance": {
+      "type": "textbox",
+      "page": 2,
+      "rect": [
+        433.95001220703125,
+        163.9007568359375,
+        559.5874938964844,
+        189.50079345703125
+      ],
+      "required": false,
+      "format": "currency",
+      "alignment": "center",
+      "vertical_alignment": "middle"
+    },
+    "tata_aig_insurance": {
+      "type": "textbox",
+      "page": 2,
+      "rect": [
+        433.95001220703125,
+        190.00079345703125,
+        559.5874938964844,
+        215.60076904296875
+      ],
+      "required": false,
+      "format": "currency",
+      "alignment": "center",
+      "vertical_alignment": "middle"
+    },
+    "stamp_duty": {
+      "type": "textbox",
+      "page": 2,
+      "rect": [
+        433.95001220703125,
+        257.70074462890625,
+        559.5874938964844,
+        283.30078125
+      ],
+      "required": false,
+      "format": "currency",
+      "alignment": "center",
+      "vertical_alignment": "middle"
+    },
+    "pdd_charges": {
+      "type": "textbox",
+      "page": 2,
+      "rect": [
+        272.7624994913737,
+        283.80078125,
+        348.45001220703125,
+        309.4007568359375
+      ],
+      "required": false,
+      "format": "currency",
+      "alignment": "center",
+      "vertical_alignment": "middle"
+    },
+    "documentation_charges": {
+      "type": "textbox",
+      "page": 2,
+      "rect": [
+        272.7624994913737,
+        309.9007568359375,
+        348.45001220703125,
+        324.9007568359375
+      ],
+      "required": false,
+      "format": "currency",
+      "alignment": "center",
+      "vertical_alignment": "middle"
+    },
+    "cpp_charges": {
+      "type": "textbox",
+      "page": 2,
+      "rect": [
+        433.95001220703125,
+        325.4007568359375,
+        559.5874938964844,
+        351.0007629394531
+      ],
+      "required": false,
+      "format": "currency",
+      "alignment": "center",
+      "vertical_alignment": "middle"
+    },
+    "broken_period_interest": {
+      "type": "textbox",
+      "page": 2,
+      "rect": [
+        272.7624994913737,
+        351.5007629394531,
+        348.45001220703125,
+        377.10076904296875
+      ],
+      "required": false,
+      "format": "currency",
+      "alignment": "center",
+      "vertical_alignment": "middle"
+    },
+    "annual_percentage_rate": {
+      "type": "textbox",
+      "page": 2,
+      "rect": [
+        272.7624994913737,
+        377.60076904296875,
+        559.5874938964844,
+        392.60076904296875
+      ],
+      "required": false,
+      "alignment": "center",
+      "vertical_alignment": "middle"
+    },
+    "apr_sanction": {
+      "type": "textbox",
+      "page": 6,
+      "rect": [
+        364.8999938964844,
+        92.25076904296876,
+        561.5125274658203,
+        115.35079345703124
+      ],
+      "required": true,
+      "source": "sanctioned_loan_amount",
+      "null_policy": "error",
+      "format": "currency"
+    },
+    "apr_tenure": {
+      "type": "textbox",
+      "page": 6,
+      "rect": [
+        364.8999938964844,
+        116.15079345703126,
+        561.5125274658203,
+        139.15078125
+      ],
+      "required": false,
+      "source": "loan_term"
+    },
+    "apr_interest": {
+      "type": "text",
+      "page": 6,
+      "required": false,
+      "source": "interest_rate",
+      "x": 364.8999938964844,
+      "y": 421.76076924055815,
+      "font_size": 7.5,
+      "max_width": 196.61253356933594,
+      "alignment": "center"
+    },
+    "total_interest_amount": {
+      "type": "text",
+      "page": 6,
+      "required": false,
+      "format": "currency",
+      "alignment": "center",
+      "x": 364.8999938964844,
+      "y": 445.6107753440738,
+      "font_size": 7.5,
+      "max_width": 196.61253356933594
+    },
+    "total_fees_payable": {
+      "type": "text",
+      "page": 6,
+      "required": false,
+      "format": "currency",
+      "x": 364.8999938964844,
+      "y": 469.46076618880033,
+      "font_size": 7.5,
+      "max_width": 196.61253356933594,
+      "alignment": "center"
+    },
+    "fees_payable_to_tcl": {
+      "type": "text",
+      "page": 6,
+      "required": false,
+      "format": "currency",
+      "alignment": "center",
+      "x": 364.8999938964844,
+      "y": 487.51076924055815,
+      "font_size": 7.5,
+      "max_width": 196.61253356933594
+    },
+    "fees_payable_to_third_party": {
+      "type": "text",
+      "page": 6,
+      "required": false,
+      "format": "currency",
+      "alignment": "center",
+      "x": 364.8999938964844,
+      "y": 511.3607753440738,
+      "font_size": 7.5,
+      "max_width": 196.61253356933594
+    },
+    "total_gst": {
+      "type": "text",
+      "page": 6,
+      "required": false,
+      "format": "currency",
+      "alignment": "center",
+      "x": 364.8999938964844,
+      "y": 535.2107509300113,
+      "font_size": 7.5,
+      "max_width": 196.61253356933594
+    },
+    "net_disbursed_amount": {
+      "type": "text",
+      "page": 6,
+      "required": false,
+      "format": "currency",
+      "x": 364.8999938964844,
+      "y": 553.2607692405581,
+      "font_size": 7.5,
+      "max_width": 196.61253356933594,
+      "alignment": "center"
+    },
+    "total_amount_to_be_paid": {
+      "type": "text",
+      "page": 6,
+      "required": false,
+      "format": "currency",
+      "alignment": "center",
+      "x": 364.8999938964844,
+      "y": 571.2607692405581,
+      "font_size": 7.5,
+      "max_width": 196.61253356933594
+    },
+    "apr_repeat": {
+      "type": "text",
+      "page": 6,
+      "required": false,
+      "source": "annual_percentage_rate",
+      "alignment": "center",
+      "x": 364.8999938964844,
+      "y": 595.1107448264956,
+      "font_size": 7.5,
+      "max_width": 196.61253356933594
+    },
+    "apr_epi_amount": {
+      "type": "textbox",
+      "page": 6,
+      "rect": [
+        365.8999938964844,
+        188.17276306152343,
+        560.5125274658203,
+        205.1617660522461
+      ],
+      "source": "epi_amount",
+      "alignment": "center",
+      "required": false,
+      "format": "currency"
+    },
+    "apr_epi_count": {
+      "type": "textbox",
+      "page": 6,
+      "rect": [
+        365.8999938964844,
+        205.1617660522461,
+        560.5125274658203,
+        222.15076904296876
+      ],
+      "source": "number_of_epis",
+      "alignment": "center",
+      "required": false
+    },
+    "schedule_as_of_date": {
+      "type": "textbox",
+      "location": "notes",
+      "page": 7,
+      "rect": [
+        414.04998779296875,
+        499.90076904296876,
+        450.04998779296875,
+        512.4007873535156
+      ],
+      "replace_rect": [
+        414.24998779296874,
+        505.90077819824216,
+        449.84998779296876,
+        506.1007781982422
+      ],
+      "required": true,
+      "null_policy": "error"
+    },
+    "additional_processing_fee_label": {
+      "type": "textbox",
+      "page": 2,
+      "required": false,
+      "null_policy": "blank",
+      "overflow_policy": "error",
+      "rect": [
+        131.75,
+        242.95,
+        221.2,
+        256.45
+      ]
+    },
+    "other_charges": {
+      "type": "textbox",
+      "page": 2,
+      "required": false,
+      "null_policy": "blank",
+      "overflow_policy": "error",
+      "rect": [
+        272.7624994913737,
+        242.20074462890625,
+        348.45001220703125,
+        257.20074462890625
+      ],
+      "format": "currency",
+      "alignment": "center",
+      "vertical_alignment": "middle"
+    },
+    "consent_ip_address": {
+      "type": "text",
+      "page": 1,
+      "x": 254.9000015258789,
+      "y": 201.95076904296874,
+      "max_width": 303.9749984741211,
+      "font_size": 7.5,
+      "minimum_font_size": 6,
+      "alignment": "left",
+      "required": false,
+      "null_policy": "na",
+      "font_name": "helv"
+    },
+    "otp_consent_datetime": {
+      "type": "text",
+      "page": 1,
+      "x": 254.9000015258789,
+      "y": 213.95076904296874,
+      "max_width": 303.9749984741211,
+      "font_size": 7.5,
+      "minimum_font_size": 6,
+      "alignment": "left",
+      "required": false,
+      "null_policy": "na",
+      "font_name": "helv"
+    },
+    "consent_mobile_number": {
+      "type": "text",
+      "page": 1,
+      "x": 254.9000015258789,
+      "y": 225.95076904296874,
+      "max_width": 303.9749984741211,
+      "font_size": 7.5,
+      "minimum_font_size": 6,
+      "alignment": "left",
+      "required": false,
+      "null_policy": "na",
+      "font_name": "helv"
+    }
+  },
+  "required_fields": [
+    "borrower_name",
+    "sanctioned_loan_amount",
+    "apr_sanction",
+    "schedule_as_of_date"
+  ],
+  "balance_rule": "opening_principal",
+  "repayment_table": {
+    "source_page": 7,
+    "header_rect": [
+      72.67500305175781,
+      70.12075805664062,
+      555.4249877929688,
+      138.5227508544922
+    ],
+    "body_rect": [
+      72.67500305175781,
+      138.5227508544922,
+      555.4249877929688,
+      469.5757751464844
+    ],
+    "notes_rect": [
+      44.099998474121094,
+      481.4507751464844,
+      510.7020263671875,
+      625.122802734375
+    ],
+    "continuation_header_y": 70.12075805664062,
+    "footer_rect": [
+      0,
+      782.7008056640625,
+      595.303955078125,
+      841.8897705078125
+    ],
+    "row_height": 13.752209345499674,
+    "notes_gap": 11.875,
+    "font_size": 7.5,
+    "columns": [
+      {
+        "key": "installment_no",
+        "width": 77.72499084472656,
+        "alignment": "CENTER"
+      },
+      {
+        "key": "date",
+        "width": 64.70001220703125,
+        "alignment": "CENTER"
+      },
+      {
+        "key": "outstanding_principal",
+        "width": 90.58999023437502,
+        "alignment": "CENTER"
+      },
+      {
+        "key": "principal",
+        "width": 79.5100158691406,
+        "alignment": "CENTER"
+      },
+      {
+        "key": "interest",
+        "width": 63.79998779296875,
+        "alignment": "CENTER"
+      },
+      {
+        "key": "total",
+        "width": 106.42498779296875,
+        "alignment": "CENTER"
+      }
+    ],
+    "masthead_rect": [
+      0.0,
+      0.0,
+      595.303955078125,
+      69.12075805664062
+    ]
+  },
+  "schema_version": 2,
+  "mapping_version": "tamil-original-review-1-additional-fee-v1-apr-center-v1-disclosure-center-v1-charge-center-v1-schedule-center-v1-consent-v1-bold-rows-v1-prepared-regular-consent",
+  "template_sha256": "634ffe6099fd4de692bddeb58692ae63d9d17625dc776125b01b265921123709",
+  "total_rule": "principal_plus_interest",
+  "monthly_due_day": 4
+}
