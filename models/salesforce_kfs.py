@@ -190,12 +190,13 @@ def malayalam_address(text, address):
 
 def co_borrower_disclosures(body, language):
     parties = []
-    for key in (
+    party_keys = (
         "coApplicantDetails",
         "coBorrowerDetails",
         "coApplicants",
         "coBorrowers",
-    ):
+    )
+    for key in party_keys:
         supplied = body.get(key)
         if supplied is None:
             continue
@@ -225,7 +226,15 @@ def co_borrower_disclosures(body, language):
                 invalid("Co-borrower details are missing for the supplied co-borrower.")
     if len(parties) > 1:
         invalid("The KFS template has room for one co-borrower.")
-    return parties[0] if parties else {}
+    if parties:
+        return parties[0]
+    if any(key in body for key in party_keys):
+        return {
+            "coborrower_name": None,
+            "coborrower_constitution": None,
+            "coborrower_address": None,
+        }
+    return {}
 
 
 def kfs(body, trace_id, language):
