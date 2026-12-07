@@ -86,3 +86,23 @@ def test_golden(client, kind, lang):
             assert "04/12/2026" in text and "1,010.00" in text
         else:
             assert len(doc) == 4 and ("Joint Marker" in text) == (kind == "joint")
+
+
+@pytest.mark.parametrize("lang", NAMES)
+def test_signed_kfs_values(client, lang):
+    body = payload("kfs", lang)
+    body["loanDetails"]["interestRate"] = -12
+    fees = body["feeAndCharges"]
+    fees["additionalProcessingFee"].update(grossAmount=-118, amountExcludingGST=-100)
+    fees["feeChargesGST"] = -18
+    schedule = body["repaymentSchedule"]
+    row = schedule["installments"][0]
+    for key in ("openingPrincipal", "principalAmount", "interestAmount", "installmentAmount"):
+        row[key] *= -1
+    for key in ("totalPrincipal", "totalInterest", "totalRepayment"):
+        schedule[key] *= -1
+    response = client.post("/generate-pdf", params={"language": lang}, json=body)
+    assert response.status_code == 200, response.content[:150]
+    with pymupdf.open(stream=response.content) as doc:
+        words = {word[4] for page in doc for word in page.get_text("words")}
+    assert {"-100.00", "-18.00", "-12", "-1,000.00", "-10.00", "-1,010.00"} <= words

@@ -11,13 +11,10 @@ from models.schemas import Language
 
 Identifier = Annotated[str, Field(pattern=r"^[A-Za-z0-9_.-]{1,100}$")]
 Amount = Annotated[
-    Decimal, Field(ge=0, max_digits=18, decimal_places=2, allow_inf_nan=False)
-]
-SignedAmount = Annotated[
     Decimal, Field(max_digits=18, decimal_places=2, allow_inf_nan=False)
 ]
 Rate = Annotated[
-    Decimal, Field(ge=0, max_digits=18, decimal_places=10, allow_inf_nan=False)
+    Decimal, Field(max_digits=18, decimal_places=10, allow_inf_nan=False)
 ]
 
 
@@ -87,7 +84,7 @@ class KfsData(BaseModel):
     pdd_charges: Amount | None = None
     documentation_charges: Amount | None = None
     cpp_charges: Amount | None = None
-    broken_period_interest: SignedAmount | None = None
+    broken_period_interest: Amount | None = None
     other_charges: Amount | None = None
     total_interest_amount: Amount | None = None
     total_fees_payable: Amount | None = None
@@ -125,8 +122,6 @@ class KfsData(BaseModel):
                 and value is not None
             ):
                 value = money_input(value)
-                if key != "broken_period_interest" and value < 0:
-                    raise ValueError("invalid amount")
             if key == "number_of_epis" and isinstance(value, bool):
                 raise ValueError("invalid count")
             if (

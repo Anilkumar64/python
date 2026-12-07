@@ -6,14 +6,13 @@ from services.application_layout import MARK_FONT, prepare_application, render_p
 from decimal import Decimal
 from pathlib import Path
 from pydantic import TypeAdapter, ValidationError
-from models.kfs_schema import Amount, SignedAmount, money_input
+from models.kfs_schema import Amount, money_input
 
 import pymupdf as fitz
 from services.errors import DocumentError
 from services.pdf_validator import Entry, Manifest, validate_output
 
 CURRENCY = TypeAdapter(Amount)
-SIGNED_CURRENCY = TypeAdapter(SignedAmount)
 
 def display(value, financial=False):
     if isinstance(value, bool) and financial:
@@ -49,13 +48,8 @@ def populate(doc, mapping, data, manifest, financial=False):
         else:
             text = display(value, financial)
             if financial and spec.get("format") == "currency":
-                validator = (
-                    SIGNED_CURRENCY
-                    if field.get("source", key) == "broken_period_interest"
-                    else CURRENCY
-                )
                 try:
-                    amount = validator.validate_python(money_input(value))
+                    amount = CURRENCY.validate_python(money_input(value))
                 except (ValueError, ValidationError):
                     raise DocumentError(
                         "INVALID_FINANCIAL_DATA", f"Invalid currency in {key}."

@@ -128,7 +128,7 @@ def additional_fee_disclosures(body, data):
         invalid("Supply both gross and tax-exclusive additional processing fees.")
     gross = fee_amount(gross)
     raw_net = amount(net)
-    if raw_net <= 0 or gross < raw_net:
+    if not raw_net or gross * raw_net < 0:
         invalid("Inconsistent additional processing fee amounts.")
     printed_net = fee_amount(raw_net.quantize(PAISE, rounding=ROUND_HALF_UP))
     if not printed_net:
@@ -137,13 +137,15 @@ def additional_fee_disclosures(body, data):
     if rate is not None:
         rate = amount(rate)
         if (
-            not 0 <= rate <= 100
+            abs(rate) > 100
             or (raw_net * (1 + rate / 100)).quantize(PAISE, rounding=ROUND_HALF_UP)
             != gross
         ):
             invalid(
                 "Additional processing fee differs from its gross amount and GST rate."
             )
+    elif abs(gross) < abs(raw_net):
+        invalid("Inconsistent additional processing fee amounts.")
     data["other_charges"] = printed_net
     data["additional_processing_fee_label"] = "Addl. processing fee"
     known_tax = gross - printed_net
@@ -157,12 +159,15 @@ def additional_fee_disclosures(body, data):
             continue
         net_amount = fee_amount(item_net)
         gross_amount = fee_amount(item_gross)
-        if gross_amount < net_amount:
-            invalid("Gross fee is below its tax-exclusive amount.")
+        if (
+            gross_amount * net_amount < 0
+            or (rate is None or rate >= 0) and abs(gross_amount) < abs(net_amount)
+        ):
+            invalid("Inconsistent gross and tax-exclusive fees.")
         known_tax += gross_amount - net_amount
     if supplied_tax is None:
         data["total_gst"] = known_tax
-    elif fee_amount(supplied_tax) < known_tax:
+    elif known_tax >= 0 and 0 <= fee_amount(supplied_tax) < known_tax:
         invalid("Total GST is below the itemized fee taxes.")
 
 
