@@ -18,6 +18,7 @@ from typing import Protocol
 from uuid import uuid4
 
 import psycopg
+from settings import positive
 
 
 def canonical(value):
@@ -37,6 +38,7 @@ class DatabaseSink:
     def __init__(self, path=None, url=None):
         self.path = path
         self.url = url
+        self.probe_timeout = positive("PDF_AUDIT_PROBE_TIMEOUT_MS", 350, maximum=10000) / 1000
         self.pending_initialization = None
         marker = "%s" if url else "?"
         self.insert = (
@@ -110,7 +112,7 @@ class DatabaseSink:
     def _pg_probe(self, check_table):
         # libpq's server-side statement timeout cannot fire in a suspended backend.
         # Poll the socket with an absolute client deadline, including startup/TLS.
-        deadline = monotonic() + 0.35
+        deadline = monotonic() + self.probe_timeout
         conn = pq.PGconn.connect_start(self.url.encode())
 
         def wait(write=False):
