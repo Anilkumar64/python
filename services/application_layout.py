@@ -9,7 +9,6 @@ from zoneinfo import ZoneInfo
 import pymupdf as fitz
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-from adapters.salesforce_payload import to_date
 from services.errors import DocumentError
 
 MARK_FONT = Path(__file__).resolve().parents[1] / "config/TW_Digital_Application_Form/fonts/ApplicationMarks.ttf"
@@ -17,9 +16,6 @@ MARK_FONT = Path(__file__).resolve().parents[1] / "config/TW_Digital_Application
 
 def prepare_application(mapping, values):
     data = dict(values)
-    for key in ("udid_issue", "udid_expiry", "co_applicant_udid_issue", "co_applicant_udid_expiry"):
-        if key in data:
-            data[key] = to_date(data[key])
     if "office_co_applicant_name" in mapping["fields"]:
         data.setdefault("office_co_applicant_name", data.get("co_applicant_name"))
     today = datetime.now(ZoneInfo("Asia/Kolkata"))
@@ -36,6 +32,11 @@ def prepare_application(mapping, values):
                 (v is None or isinstance(v, str) and not v.strip()))}
     fields = {}
     for key, field in mapping["fields"].items():
+        # Leave the printed disability detail lines and UDID boxes untouched.
+        base_key = key.removeprefix("co_applicant_")
+        if base_key.startswith(("disability_", "udid_")):
+            data.pop(field.get("source", key), None)
+            continue
         if field.get("type") != "checkbox":
             fields[key] = field
             continue

@@ -60,11 +60,6 @@ def application_person(body):
         {
             "other_income_source": "employmentDetails.otherIncomeSource",
             "person_with_disability": "applicant.disabilityDetails.personWithDisability",
-            "disability_type": "applicant.disabilityDetails.disabilityType",
-            "disability_percentage": "applicant.disabilityDetails.disabilityPercentage",
-            "udid_number": "applicant.disabilityDetails.udidNumber",
-            "udid_issue": "applicant.disabilityDetails.udidIssueDate",
-            "udid_expiry": "applicant.disabilityDetails.udidExpiryDate",
         },
     )
     values["office_address"] = joined(
@@ -82,21 +77,6 @@ def application_person(body):
         if values["income_source"] not in ("salary", "business", "investment", "other"):
             values["income_source"] = "other"
             values["other_income_source"] = income
-    details = get(body, "applicant.disabilityDetails") or {}
-    if not isinstance(details, dict):
-        invalid("Expected disability details.")
-    values["udid_number"] = values.get("udid_number") or scalar(
-        details, "udidEnrollmentNumber"
-    )
-    for target, choices in (
-        ("udid_status", ("permanent", "temporary")),
-        ("udid_color", ("white", "yellow", "blue")),
-    ):
-        for key in ("udidCardType", "udidValidity", "udidCardColor"):
-            option = scalar(details, key)
-            if isinstance(option, str) and option.lower() in choices:
-                values[target] = option.lower()
-                break
     return values
 
 

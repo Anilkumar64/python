@@ -132,3 +132,43 @@ def test_pan_availability_in_pdf(client, kind, primary_flag):
             assert (number if available else "NA") in words
             if not available:
                 assert number not in text
+
+
+@pytest.mark.parametrize("lang", NAMES)
+@pytest.mark.parametrize("primary,joint", [(True, False), (False, True), (None, "missing")])
+def test_only_disability_answer_is_printed(client, lang, primary, joint):
+    from services.template_manager import TemplateManager
+
+    body = payload("joint", lang)
+    for person, answer in [(body["applicant"], primary), (body["coApplicant"]["applicant"], joint)]:
+        details = person["disabilityDetails"]
+        details.update(disabilityType="IgnoredMarker", disabilityPercentage=47,
+                       udidNumber="IGNORED-ID", udidCardType="Temporary", udidCardColor="yellow")
+        if answer == "missing":
+            details.pop("personWithDisability", None)
+        else:
+            details["personWithDisability"] = answer
+    response = client.post("/generate-pdf", params={"language": lang}, json=body)
+    assert response.status_code == 200
+    template, field_map, _ = TemplateManager().paths("TW_APPLICATION_FORM", lang)
+    fields = json.loads(field_map.read_bytes())["fields"]
+    with pymupdf.open(template) as original, pymupdf.open(stream=response.content) as doc:
+        for prefix, answer in [("", primary), ("co_applicant_", joint)]:
+            field = fields[prefix + "person_with_disability"]
+            page = field["page"] - 1
+            # seqno distinguishes overlay text from labels already in the template.
+            first_overlay = len(original[page].get_bboxlog())
+            added = [s for s in doc[page].get_texttrace() if s["seqno"] >= first_overlay]
+
+            def at(x, y):
+                return [chr(c[0]) for span in added for c in span["chars"]
+                        if abs(c[2][0] - x) < 2 and abs(c[2][1] - y) < 2]
+
+            for option, pos in field["options"].items():
+                expected = isinstance(answer, bool) and option == str(answer).lower()
+                assert ("✓" in at(pos["x"], pos["y"])) == expected
+            for key in ("disability_type", "disability_percentage", "udid_number",
+                        "udid_expiry", "udid_issue", "udid_status", "udid_color"):
+                detail = fields[prefix + key]
+                for pos in detail.get("options", {"text": detail}).values():
+                    assert not at(pos["x"], pos["y"])
