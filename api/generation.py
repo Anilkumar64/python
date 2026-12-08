@@ -15,7 +15,7 @@ import uuid
 from anyio import from_thread
 from fastapi.responses import JSONResponse, Response
 
-from api.validation import parse_json, read_body, validate
+from api.validation import read_body, validate_request
 from models.schemas import GeneratePdfBase64Response
 from services.audit import signature
 from services.document_router import route_and_generate, uses_applicant_only
@@ -112,7 +112,7 @@ def pipeline(request, as_json):
             event["request_hmac"] = signature(
                 state.audit_secret, {"requestId": caller_id}
             )
-        req = validate(parse_json(from_thread.run(read_body, request)), request)
+        req = validate_request(from_thread.run(read_body, request), request)
         request_id = req.requestId or trace
         event.update(form_type=req.formType, language=req.language)
         if state.sink is not None and not caller_id:
@@ -200,6 +200,7 @@ def pipeline(request, as_json):
                 requestId=getattr(request.state, "correlation", request_id),
                 errorCode=exc.code,
                 message=str(exc),
+                **({"errors": exc.errors} if exc.status == 422 else {}),
             ),
             status_code=exc.status,
             headers=headers,

@@ -6,12 +6,12 @@ import re
 
 from pydantic import ValidationError
 
-from api.json_diagnostics import syntax_message
-from adapters.salesforce_common import json_type
+from api.json_diagnostics import syntax_message, recover_members
+from adapters.salesforce_common import json_type, scalar
 from core.kfs_product import PRODUCT
 from adapters.salesforce_application import APPLICATION
-from models.kfs_schema import KfsData, KfsRequest, RepaymentRow, SalesforceKfsRequest
-from adapters.salesforce_payload import normalize
+from models.kfs_schema import KfsData, KfsRequest, RepaymentRow, SalesforceKfsRequest, SalesforceRepaymentRow
+from adapters.salesforce_payload import normalize, to_date
 from models.schemas import GeneratePdfRequest
 from services.errors import DocumentError
 from services.template_manager import TYPES, document_languages
@@ -49,7 +49,7 @@ async def read_body(request):
     return raw
 
 
-def parse_json(raw):
+def parse_json(raw, issues=None):
     try:
         return json.loads(
             raw,
@@ -58,9 +58,17 @@ def parse_json(raw):
             object_pairs_hook=unique_keys,
         )
     except json.JSONDecodeError as exc:
-        raise DocumentError(
-            "INVALID_REQUEST", syntax_message(exc)
-        ) from None
+        message = syntax_message(exc)
+        if issues is not None:
+            repaired, found = recover_members(exc.doc)
+            if repaired is not None:
+                try:
+                    body = parse_json(repaired)
+                except DocumentError:
+                    raise DocumentError("INVALID_REQUEST", message, errors=[message, *found]) from None
+                issues.extend(found)
+                return body
+        raise DocumentError("INVALID_REQUEST", message) from None
     except JsonPolicyError as exc:
         raise DocumentError("INVALID_REQUEST", str(exc)) from None
     except UnicodeDecodeError:
@@ -114,6 +122,81 @@ def validation_message(error, model, envelope):
     return f"{field or 'Request'} {reason}. Received {received}."
 
 
+def application_diagnostics(body):
+    """Collect independent adapter errors before normalizing the application."""
+    issues = []
+    for prefix, part in (("", body), ("coApplicant.", body.get("coApplicant"))):
+        if not isinstance(part, dict):
+            continue
+        metadata = body.get("requestMetadata")
+        if prefix and isinstance(metadata, dict) and metadata.get("hasCoApplicant") is False:
+            continue
+        for path in APPLICATION.values():
+            try:
+                scalar(part, path)
+            except DocumentError as exc:
+                issues.append(prefix + str(exc))
+        for path in ("requestMetadata.hasCoApplicant", "applicant.identityDetails.panAvailable"):
+            try:
+                value = scalar(part, path)
+            except DocumentError as exc:
+                issues.append(prefix + str(exc))
+                continue
+            parent = part.get("requestMetadata")
+            explicit_flag = path.startswith("requestMetadata.") and isinstance(parent, dict) and "hasCoApplicant" in parent
+            if (explicit_flag or value is not None) and type(value) is not bool:
+                issues.append(f"{prefix}{path} must be a JSON boolean. Received {json_type(value)}.")
+    return issues
+
+
+def kfs_row_diagnostics(body):
+    schedule = body.get("repaymentSchedule")
+    rows = schedule.get("installments") if isinstance(schedule, dict) else None
+    if not isinstance(rows, list) or len(rows) > MAX_KFS_ROWS:
+        return []
+    issues = []
+    for index, row in enumerate(rows):
+        if not isinstance(row, dict):
+            issues.append(f"repaymentSchedule.installments[{index}] must be an object.")
+            continue
+        values = {key: row[source] for key, source in PRODUCT.repayment_fields.items() if source in row}
+        if "date" in values:
+            values["date"] = to_date(values["date"])
+        try:
+            SalesforceRepaymentRow.model_validate(values)
+        except ValidationError as exc:
+            for error in exc.errors(include_context=False, include_url=False):
+                if error["type"] == "missing":
+                    source = PRODUCT.repayment_fields[error["loc"][0]]
+                    issues.append(f"repaymentSchedule.installments[{index}].{source} is required.")
+                else:
+                    error["loc"] = ("repaymentSchedule", index, *error["loc"])
+                    issues.append(validation_message(error, SalesforceKfsRequest, "metadata"))
+    return issues
+
+
+def validate_request(raw, request):
+    issues = []
+    body = parse_json(raw, issues)
+    try:
+        result = validate(body, request)
+    except DocumentError as exc:
+        if exc.status != 422:
+            raise
+        code = "INVALID_REQUEST" if issues else exc.code
+        if isinstance(body, dict) and "requestMetadata" in body:
+            issues.extend(application_diagnostics(body))
+        elif isinstance(body, dict) and "metadata" in body:
+            issues.extend(kfs_row_diagnostics(body))
+        if not issues:
+            raise
+        issues.extend(exc.errors)
+        raise DocumentError(code, issues[0], errors=issues) from None
+    if issues:
+        raise DocumentError("INVALID_REQUEST", issues[0], errors=issues)
+    return result
+
+
 def validate(body, request):
     salesforce_kfs = isinstance(body, dict) and "metadata" in body
     envelope = "metadata" if salesforce_kfs else None
@@ -158,21 +241,23 @@ def validate(body, request):
         and len(body["repaymentSchedule"]) > MAX_KFS_ROWS
     ):
         raise DocumentError("INVALID_REPAYMENT_SCHEDULE", "Too many instalments.")
+    issues = []
     for key in ("requestId", "recordId"):
         value = body.get(key)
         if value is not None and (
             not isinstance(value, str)
             or not re.fullmatch(r"[a-zA-Z0-9_.-]{1,100}", value)
         ):
-            raise DocumentError("INVALID_REQUEST", f"{key} must be a valid identifier.")
+            issues.append(f"{key} must be a valid identifier.")
     try:
         model = KfsRequest if body["formType"] == "TW_KFS" else GeneratePdfRequest
         if salesforce_kfs:
             model = SalesforceKfsRequest
-        return model.model_validate(body)
+        result = model.model_validate(body)
     except ValidationError as exc:
         code = "INVALID_REQUEST"
-        error = exc.errors(include_input=True, include_context=False, include_url=False)[0]
+        errors = exc.errors(include_input=True, include_context=False, include_url=False)
+        error = errors[0]
         if body["formType"] == "TW_KFS":
             loc = error["loc"]
             if not loc or loc[0] in ("number_of_installments", "repaymentSchedule"):
@@ -183,4 +268,8 @@ def validate(body, request):
                     if error["type"] == "missing"
                     else "INVALID_FINANCIAL_DATA"
                 )
-        raise DocumentError(code, validation_message(error, model, envelope)) from None
+        issues.extend(validation_message(item, model, envelope) for item in errors)
+        raise DocumentError(code, issues[0], errors=issues) from None
+    if issues:
+        raise DocumentError("INVALID_REQUEST", issues[0], errors=issues)
+    return result

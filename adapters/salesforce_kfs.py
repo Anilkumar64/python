@@ -303,11 +303,14 @@ def kfs(body, trace_id, language):
             "INVALID_REPAYMENT_SCHEDULE",
             "repaymentSchedule.installments requires at least one row.",
         )
-    for index, row in enumerate(rows):
-        for key, source in ROW.items():
-            if key not in row:
-                raise DocumentError("INVALID_REPAYMENT_SCHEDULE",
-                                    f"repaymentSchedule.installments[{index}].{source} is required.")
+    missing = [
+        f"repaymentSchedule.installments[{index}].{source} is required."
+        for index, row in enumerate(rows)
+        for key, source in ROW.items() if key not in row
+    ]
+    if missing:
+        raise DocumentError("INVALID_REPAYMENT_SCHEDULE", missing[0], errors=missing)
+    for row in rows:
         row["date"] = to_date(row["date"])
     for total_key, row_key in (
         ("totalPrincipal", "principal"),

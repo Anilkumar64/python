@@ -70,3 +70,4 @@ class ErrorResponse(BaseModel):
     requestId: Optional[str] = None
     errorCode: str
     message: str
+    errors: list[str] | None = None

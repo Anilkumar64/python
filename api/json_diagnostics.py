@@ -1,5 +1,6 @@
 """Describe a malformed member without including customer-supplied values."""
 
+from bisect import bisect_right
 import json
 import re
 
@@ -62,19 +63,82 @@ def syntax_message(error):
     if error.msg == "Expecting value":
         path, key = value_path(error)
         if path:
-            expected = "a JSON value"
-            if key in BOOLEAN:
-                expected = "true or false"
-            elif key in TEXT:
-                expected = "a quoted string or null"
-            elif key in NUMBER:
-                expected = "a number"
             token = error.doc[error.pos:error.pos + 1]
             received = "no value supplied" if token in ("", ",", "}", "]") else "an invalid JSON token"
-            if received == "an invalid JSON token":
-                # These common Python literals are safe to quote exactly.
-                literal = re.compile(r"(True|False|None)(?=[,}\]\s]|$)").match(error.doc, error.pos)
-                if literal:
-                    received = f"{literal[0]} (invalid JSON token)"
-            return f"{path} expected {expected}, got {received} ({location})."
+            literal = re.compile(r"(True|False|None)(?=[,}\]\s]|$)").match(error.doc, error.pos)
+            if literal:
+                received = f"{literal[0]} (invalid JSON token)"
+            return member_message(path, key, received, location)
     return f"Invalid JSON at {location}. {error.msg}."
+
+
+def member_message(path, key, received, location):
+    expected = "a JSON value"
+    if key in BOOLEAN:
+        expected = "true or false"
+    elif key in TEXT:
+        expected = "a quoted string or null"
+    elif key in NUMBER:
+        expected = "a number"
+    return f"{path} expected {expected}, got {received} ({location})."
+
+
+def recover_members(doc):
+    """Build a diagnostic-only copy for unambiguous missing or invalid member values."""
+    lines = [0, *(match.end() for match in re.finditer("\n", doc))]
+    stack = []
+    pieces, messages = [], []
+    previous, end, copied = None, 0, 0
+    for match in TOKEN.finditer(doc):
+        if doc[end:match.start()].strip():
+            break  # A malformed string makes subsequent token boundaries unreliable.
+        token = match[0]
+        end = match.end()
+        if (stack and stack[-1][0] == "{" and token.startswith('"')
+                and previous not in (None, "{", "[", ":", ",")
+                and re.compile(r"\s*:").match(doc, end)):
+            pos = match.start()
+            line = bisect_right(lines, pos)
+            messages.append(f"Expected a comma between object fields at line {line}, "
+                            f"column {pos - lines[line-1] + 1}.")
+            pieces.extend((doc[copied:pos], ","))
+            copied = pos
+            stack[-1][1] = None
+        if previous == ":" and stack and stack[-1][0] == "{":
+            missing = token in (",", "}")
+            invalid = token in ("True", "False", "None")
+            if missing or invalid:
+                pos = match.start()
+                line = bisect_right(lines, pos)
+                path = ""
+                for _, key in stack:
+                    if isinstance(key, int):
+                        path += f"[{key}]"
+                    else:
+                        path += ("." if path else "") + (key or "field")
+                received = "no value supplied" if missing else f"{token} (invalid JSON token)"
+                messages.append(member_message(path, stack[-1][1], received,
+                                               f"line {line}, column {pos - lines[line-1] + 1}"))
+                pieces.extend((doc[copied:pos], "null" if missing else
+                               {"True": "true", "False": "false", "None": "null"}[token]))
+                copied = pos if missing else end
+        if token in ("{", "["):
+            if len(stack) >= 1000:
+                break
+            stack.append([token, None if token == "{" else 0])
+        elif token in ("}", "]"):
+            if not stack or stack[-1][0] != ("{" if token == "}" else "["):
+                break
+            stack.pop()
+        elif stack and token == ",":
+            frame = stack[-1]
+            frame[1] = None if frame[0] == "{" else frame[1] + 1
+        elif stack and stack[-1] == ["{", None] and token.startswith('"'):
+            try:
+                key = json.loads(token)
+            except ValueError:
+                break
+            stack[-1][1] = key if key in KNOWN else "field"
+        previous = token
+    repaired = "".join([*pieces, doc[copied:]]) if pieces else None
+    return repaired, messages

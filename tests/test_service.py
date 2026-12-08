@@ -226,3 +226,60 @@ def test_boolean_type_mismatch_describes_input(client):
     assert response.status_code == 422
     assert "hasCoApplicant must be a JSON boolean. Received a string." in response.json()["message"]
     assert "sensitive" not in response.text
+
+
+def test_multiple_syntax_and_application_errors(client):
+    body = payload("single", "hindi")
+    body["requestMetadata"]["hasCoApplicant"] = "private"
+    body["applicant"]["identityDetails"].update(panAvailable="private", panNumber="missing-pan")
+    body["applicant"]["lastName"] = "missing-name"
+    raw = json.dumps(body).replace('"missing-pan"', '').replace('"missing-name"', '')
+    response = client.post("/generate-pdf?language=hindi", content=raw)
+    assert response.status_code == 422
+    error = response.json()
+    assert error["message"] == error["errors"][0]
+    assert len(error["errors"]) == 4, error
+    for key in ("panNumber", "lastName", "hasCoApplicant", "panAvailable"):
+        assert any(key in message for message in error["errors"])
+    assert "private" not in response.text
+
+
+def test_multiple_missing_kfs_cells(client):
+    body = payload("kfs", "hindi")
+    row = body["repaymentSchedule"]["installments"][0]
+    del row["dueDate"], row["interestAmount"]
+    response = client.post("/generate-pdf?language=hindi", json=body)
+    assert response.status_code == 422
+    assert len(response.json()["errors"]) == 2
+
+
+def test_multiple_kfs_schema_errors(client):
+    body = payload("kfs", "hindi")
+    row = body["repaymentSchedule"]["installments"][0]
+    row.update(dueDate="private-date", interestAmount="private-interest")
+    response = client.post("/generate-pdf?language=hindi", json=body)
+    assert response.status_code == 422
+    errors = response.json()["errors"]
+    assert all(any(field in message for message in errors) for field in ("dueDate", "interestAmount"))
+    assert "private" not in response.text
+
+
+def test_multiple_errors_without_syntax_recovery(client):
+    response = client.post("/generate-pdf", json={
+        "language": "hindi", "data": {}, "sourceSystem": {}, "hasCoApplicant": 2
+    })
+    assert response.status_code == 422
+    messages = response.json()["errors"]
+    assert len(messages) == 2
+    assert any("hasCoApplicant" in message for message in messages)
+    assert any("sourceSystem" in message for message in messages)
+
+
+def test_two_missing_commas(client):
+    raw = '{"language":"hindi"\n"data":{}\n"hasCoApplicant":false}'
+    response = client.post("/generate-pdf", content=raw)
+    assert response.status_code == 422
+    assert response.json()["errors"] == [
+        "Expected a comma between object fields at line 2, column 1.",
+        "Expected a comma between object fields at line 3, column 1.",
+    ]
