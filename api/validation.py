@@ -6,6 +6,8 @@ import re
 
 from pydantic import ValidationError
 
+from api.json_diagnostics import syntax_message
+from adapters.salesforce_common import json_type
 from core.kfs_product import PRODUCT
 from adapters.salesforce_application import APPLICATION
 from models.kfs_schema import KfsData, KfsRequest, RepaymentRow, SalesforceKfsRequest
@@ -57,7 +59,7 @@ def parse_json(raw):
         )
     except json.JSONDecodeError as exc:
         raise DocumentError(
-            "INVALID_REQUEST", f"Invalid JSON at line {exc.lineno}, column {exc.colno}. {exc.msg}."
+            "INVALID_REQUEST", syntax_message(exc)
         ) from None
     except JsonPolicyError as exc:
         raise DocumentError("INVALID_REQUEST", str(exc)) from None
@@ -108,7 +110,8 @@ def validation_message(error, model, envelope):
             "Value error, invalid decimal magnitude": "exceeds the allowed numeric range",
             "Value error, invalid calendar date": "must be a valid calendar date",
         }.get(error["msg"], reason)
-    return f"{field or 'Request'} {reason}."
+    received = "no value supplied" if error["type"] == "missing" else json_type(error.get("input"))
+    return f"{field or 'Request'} {reason}. Received {received}."
 
 
 def validate(body, request):
@@ -169,7 +172,7 @@ def validate(body, request):
         return model.model_validate(body)
     except ValidationError as exc:
         code = "INVALID_REQUEST"
-        error = exc.errors(include_input=False, include_context=False, include_url=False)[0]
+        error = exc.errors(include_input=True, include_context=False, include_url=False)[0]
         if body["formType"] == "TW_KFS":
             loc = error["loc"]
             if not loc or loc[0] in ("number_of_installments", "repaymentSchedule"):

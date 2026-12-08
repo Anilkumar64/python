@@ -1,6 +1,13 @@
 from services.errors import DocumentError
 
 
+def json_type(value):
+    if value is None:
+        return "null"
+    return {bool: "a boolean", str: "a string", list: "an array",
+            dict: "an object"}.get(type(value), "a number")
+
+
 def invalid(message):
     raise DocumentError("INVALID_REQUEST", message)
 
@@ -18,7 +25,7 @@ def get(obj, path):
 def scalar(obj, path):
     value = get(obj, path)
     if isinstance(value, (dict, list)):
-        invalid(f"{path} must be a scalar value.")
+        invalid(f"{path} must be a scalar value. Received {json_type(value)}.")
     return value
 
 

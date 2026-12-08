@@ -47,7 +47,7 @@ For an application form, use `tests/fixtures/application-full.json`, select `lan
 ## Health, errors, and audit
 
 - `GET /health` is public. HTTP 200 means ready. HTTP 503 includes reason codes. Authenticated `GET /ready` adds per-document and per-language details.
-- Generation errors return JSON with `requestId`, `errorCode`, and `message`. JSON syntax errors report a one-based line and column. Field errors identify the first failing field when available. Repayment row indexes start at zero. For a busy worker, honor the `Retry-After` header. Use the `X-Trace-Id` response header to correlate a generation request with its audit event.
+- Generation errors return JSON with `requestId`, `errorCode`, and `message`. JSON syntax errors report a one-based line and column. A missing value after a recognized field name also reports the field path, expected value, and what the parser encountered. Field errors identify the first failing field when available. Repayment row indexes start at zero. For a busy worker, honor the `Retry-After` header. Use the `X-Trace-Id` response header to correlate a generation request with its audit event.
 - For production auditing, set `PDF_AUDIT_ENABLED=1`, supply a separate `PDF_AUDIT_HMAC_KEY` of at least 32 bytes, and set `PDF_AUDIT_DB_URL` to a reachable PostgreSQL connection URL. Successful generation commits its audit record before sending the PDF. Keep secrets outside source control.
 - Default limits are 1 MiB per request, 1 MiB per generated PDF, and 120 KFS instalments. Worker, timeout, retention, and template-approval settings are documented in the [deployment guide](DEPLOYMENT.md).
 

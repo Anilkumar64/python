@@ -203,3 +203,26 @@ def test_kfs_field_errors_use_salesforce_paths(client):
     del row["interestAmount"]
     response = client.post("/generate-pdf?language=hindi", json=body)
     assert "repaymentSchedule.installments[0].interestAmount is required" in response.json()["message"]
+
+
+@pytest.mark.parametrize("raw,expected", [
+    ('{"applicant":{"identityDetails":{"panNumber": ,',
+     "applicant.identityDetails.panNumber expected a quoted string or null, got no value supplied"),
+    ('{"requestMetadata":{"hasCoApplicant":False}}',
+     "requestMetadata.hasCoApplicant expected true or false, got False (invalid JSON token)"),
+    ('{"repaymentSchedule":{"installments":[{},{"interestAmount":',
+     "repaymentSchedule.installments[1].interestAmount expected a number, got no value supplied"),
+])
+def test_missing_json_value_identifies_member(client, raw, expected):
+    response = client.post("/generate-pdf", content=raw)
+    assert response.status_code == 422
+    assert expected in response.json()["message"]
+
+
+def test_boolean_type_mismatch_describes_input(client):
+    body = payload("single", "hindi")
+    body["requestMetadata"]["hasCoApplicant"] = "sensitive"
+    response = client.post("/generate-pdf?language=hindi", json=body)
+    assert response.status_code == 422
+    assert "hasCoApplicant must be a JSON boolean. Received a string." in response.json()["message"]
+    assert "sensitive" not in response.text

@@ -1,7 +1,7 @@
 from datetime import datetime
 
 
-from adapters.salesforce_common import invalid, get, scalar, fields, joined, items
+from adapters.salesforce_common import invalid, get, scalar, fields, joined, items, json_type
 
 APPLICATION = {
     "case_id": "application.caseId",
@@ -105,7 +105,7 @@ def application(body):
     identity = get(person, "identityDetails")
     pan_available = scalar(identity, "panAvailable")
     if pan_available is not None and not isinstance(pan_available, bool):
-        invalid("panAvailable must be a JSON boolean.")
+        invalid(f"applicant.identityDetails.panAvailable must be a JSON boolean. Received {json_type(pan_available)}.")
     if pan_available is not False:
         data["pan_number"] = scalar(identity, "panNumber")
     data["id_proof_name_number"] = joined(identity, "alternateIdType alternateIdNumber", " ")
@@ -188,7 +188,7 @@ def application(body):
     metadata = get(body, "requestMetadata") or {}
     flag = scalar(body, "requestMetadata.hasCoApplicant")
     if "hasCoApplicant" in metadata and type(flag) is not bool:
-        invalid("requestMetadata.hasCoApplicant must be a JSON boolean.")
+        invalid(f"requestMetadata.hasCoApplicant must be a JSON boolean. Received {json_type(flag)}.")
     co = None if flag is False else get(body, "coApplicant")
     if flag is True and not co:
         invalid("Supply coApplicant details when hasCoApplicant is true.")
