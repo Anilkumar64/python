@@ -283,3 +283,17 @@ def test_two_missing_commas(client):
         "Expected a comma between object fields at line 2, column 1.",
         "Expected a comma between object fields at line 3, column 1.",
     ]
+
+
+def test_unquoted_pan_and_unterminated_alternate_id_type(client):
+    raw = (Path(__file__).parents[1] / "examples/tw-digital-application.json").read_text()
+    raw = raw.replace('"panAvailable": false', '"panAvailable": true')
+    raw = raw.replace('"panNumber": null', '"panNumber": ABCD123455')
+    raw = raw.replace('"alternateIdType": "Passport"', '"alternateIdType": "assport')
+    response = client.post("/generate-pdf?language=hindi", content=raw)
+    assert response.status_code == 422
+    errors = response.json()["errors"]
+    assert len(errors) == 2, errors
+    assert "applicant.identityDetails.panNumber" in errors[0] and "unquoted" in errors[0]
+    assert "applicant.identityDetails.alternateIdType" in errors[1] and "closing quote" in errors[1]
+    assert "ABCD123455" not in response.text and "assport" not in response.text

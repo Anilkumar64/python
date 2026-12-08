@@ -9,7 +9,12 @@ from core.kfs_product import PRODUCT
 
 # The decoder has already checked the prefix. Tokenize only that prefix so
 # punctuation or escaped quotes inside completed strings cannot look like keys.
-TOKEN = re.compile(r'"(?:[^"\\]++|\\.)*"|[{}\[\],:]|[^\s"{}\[\],:]++')
+# A raw newline cannot occur inside a JSON string. End a broken token there
+# so the opening quote of the next field is never consumed as its closing quote.
+TOKEN = re.compile(
+    r'"(?:[^"\\\r\n]++|\\[^\r\n])*(?:"|(?P<unterminated>(?=[\r\n]|$)))'
+    r'|[{}\[\],:]|[^\s"{}\[\],:]++'
+)
 BOOLEAN = {"panAvailable", "hasCoApplicant", "personWithDisability",
            "form60OrForm97Applicable", "accepted", "mandatory", "submitted",
            "sameAsCurrentAddress"}
@@ -107,7 +112,10 @@ def recover_members(doc):
         if previous == ":" and stack and stack[-1][0] == "{":
             missing = token in (",", "}")
             invalid = token in ("True", "False", "None")
-            if missing or invalid:
+            broken_string = match.lastgroup == "unterminated"
+            bare_word = (token not in ("true", "false", "null", "NaN", "Infinity")
+                         and re.fullmatch(r"[A-Za-z][A-Za-z0-9_.-]*", token))
+            if missing or invalid or broken_string or bare_word:
                 pos = match.start()
                 line = bisect_right(lines, pos)
                 path = ""
@@ -116,11 +124,22 @@ def recover_members(doc):
                         path += f"[{key}]"
                     else:
                         path += ("." if path else "") + (key or "field")
-                received = "no value supplied" if missing else f"{token} (invalid JSON token)"
+                replacement = "null"
+                if missing:
+                    received = "no value supplied"
+                elif invalid:
+                    received = f"{token} (invalid JSON token)"
+                    replacement = {"True": "true", "False": "false", "None": "null"}[token]
+                elif broken_string:
+                    received = "a string missing its closing quote"
+                    if token.rstrip().endswith(","):
+                        replacement += ","
+                        token = ","
+                else:
+                    received = "an unquoted token"
                 messages.append(member_message(path, stack[-1][1], received,
                                                f"line {line}, column {pos - lines[line-1] + 1}"))
-                pieces.extend((doc[copied:pos], "null" if missing else
-                               {"True": "true", "False": "false", "None": "null"}[token]))
+                pieces.extend((doc[copied:pos], replacement))
                 copied = pos if missing else end
         if token in ("{", "["):
             if len(stack) >= 1000:
