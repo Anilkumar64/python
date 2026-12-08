@@ -172,3 +172,34 @@ def test_only_disability_answer_is_printed(client, lang, primary, joint):
                 detail = fields[prefix + key]
                 for pos in detail.get("options", {"text": detail}).values():
                     assert not at(pos["x"], pos["y"])
+
+
+@pytest.mark.parametrize("raw,detail", [
+    (b'{\n  "applicant": 1\n  "private": true}', "line 3, column 3"),
+    (b'{"private": 0, "private": 1}', "duplicate key"),
+    (b'{"private":NaN}', "Non-finite numbers"),
+    (b'{"private":"\xff"}', "encoding"),
+])
+def test_safe_parse_error(client, raw, detail):
+    response = client.post("/generate-pdf", content=raw)
+    error = response.json()
+    assert response.status_code == 422 and error["errorCode"] == "INVALID_REQUEST"
+    assert detail in error["message"] and "private" not in error["message"]
+
+
+def test_kfs_field_errors_use_salesforce_paths(client):
+    body = payload("kfs", "hindi")
+    row = body["repaymentSchedule"]["installments"][0]
+    for key, field in [("dueDate", "repaymentSchedule.installments[0].dueDate"),
+                       ("interestRate", "loanDetails.interestRate")]:
+        section = row if key == "dueDate" else body["loanDetails"]
+        old = section[key]
+        section[key] = "private-value"
+        response = client.post("/generate-pdf?language=hindi", json=body)
+        assert response.status_code == 422
+        assert field in response.json()["message"]
+        assert "private-value" not in response.text
+        section[key] = old
+    del row["interestAmount"]
+    response = client.post("/generate-pdf?language=hindi", json=body)
+    assert "repaymentSchedule.installments[0].interestAmount is required" in response.json()["message"]

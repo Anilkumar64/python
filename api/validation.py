@@ -6,7 +6,9 @@ import re
 
 from pydantic import ValidationError
 
-from models.kfs_schema import KfsRequest, SalesforceKfsRequest
+from core.kfs_product import PRODUCT
+from adapters.salesforce_application import APPLICATION
+from models.kfs_schema import KfsData, KfsRequest, RepaymentRow, SalesforceKfsRequest
 from adapters.salesforce_payload import normalize
 from models.schemas import GeneratePdfRequest
 from services.errors import DocumentError
@@ -14,14 +16,18 @@ from services.template_manager import TYPES, document_languages
 from settings import MAX_DATA_KEYS, MAX_KFS_ROWS, MAX_REQUEST_BYTES
 
 
+class JsonPolicyError(ValueError):
+    """A fixed, safe explanation for non-standard JSON."""
+
+
 def reject_constant(_):
-    raise ValueError("invalid number")
+    raise JsonPolicyError("Non-finite numbers are not valid JSON.")
 
 
 def unique_keys(pairs):
     result = dict(pairs)
     if len(pairs) != len(result):
-        raise ValueError("duplicate JSON key")
+        raise JsonPolicyError("JSON object contains a duplicate key.")
     return result
 
 
@@ -49,12 +55,67 @@ def parse_json(raw):
             parse_constant=reject_constant,
             object_pairs_hook=unique_keys,
         )
-    except (ValueError, RecursionError, ArithmeticError):
+    except json.JSONDecodeError as exc:
+        raise DocumentError(
+            "INVALID_REQUEST", f"Invalid JSON at line {exc.lineno}, column {exc.colno}. {exc.msg}."
+        ) from None
+    except JsonPolicyError as exc:
+        raise DocumentError("INVALID_REQUEST", str(exc)) from None
+    except UnicodeDecodeError:
+        raise DocumentError("INVALID_REQUEST", "Invalid JSON text encoding.") from None
+    except RecursionError:
+        raise DocumentError("INVALID_REQUEST", "JSON nesting is too deep.") from None
+    except (ValueError, ArithmeticError):
         raise DocumentError("INVALID_REQUEST", "Invalid JSON.") from None
+
+
+def validation_message(error, model, envelope):
+    # Report only server-defined names. Pydantic locations can contain arbitrary
+    # client keys and union branch names, neither of which belongs in a response.
+    loc = error["loc"]
+    field = loc[0] if loc and loc[0] in model.model_fields else None
+    if field == "data" and len(loc) > 1:
+        key = loc[1]
+        if envelope == "metadata" and key in PRODUCT.fields:
+            field = PRODUCT.fields[key]
+        elif envelope == "requestMetadata" and key in APPLICATION:
+            field = APPLICATION[key]
+        elif key in KfsData.model_fields or key in APPLICATION:
+            field = f"data.{key}"
+    elif field == "repaymentSchedule":
+        if envelope:
+            field += ".installments"
+        if len(loc) > 1 and isinstance(loc[1], int):
+            field += f"[{loc[1]}]"
+            if len(loc) > 2 and loc[2] in RepaymentRow.model_fields:
+                field += "." + (PRODUCT.repayment_fields[loc[2]] if envelope else loc[2])
+    elif envelope and field == "sourceSystem":
+        field = f"{envelope}.sourceSystem"
+    elif envelope == "metadata" and field == "number_of_installments":
+        field = "repaymentSchedule.totalInstallments"
+    elif not loc and issubclass(model, KfsRequest):
+        field = "repaymentSchedule"
+    reason = {
+        "missing": "is required", "string_type": "must be text",
+        "bool_type": "must be a JSON boolean", "int_type": "must be an integer",
+        "list_type": "must be an array", "extra_forbidden": "contains an unexpected field",
+    }.get(error["type"], "failed document validation")
+    if model is GeneratePdfRequest and loc[:1] == ("data",) and len(loc) > 1:
+        reason = "requires a scalar value or null"
+    if error["type"] == "value_error":
+        reason = {
+            "Value error, invalid amount": "must be a finite number",
+            "Value error, invalid decimal magnitude": "exceeds the allowed numeric range",
+            "Value error, invalid calendar date": "must be a valid calendar date",
+        }.get(error["msg"], reason)
+    return f"{field or 'Request'} {reason}."
 
 
 def validate(body, request):
     salesforce_kfs = isinstance(body, dict) and "metadata" in body
+    envelope = "metadata" if salesforce_kfs else None
+    if isinstance(body, dict) and "requestMetadata" in body:
+        envelope = "requestMetadata"
     body = normalize(body, request.query_params.get("language"), request.state.trace_id)
     if not isinstance(body, dict) or not isinstance(body.get("data"), dict):
         raise DocumentError("INVALID_REQUEST", "Expected an object with a data object.")
@@ -100,7 +161,7 @@ def validate(body, request):
             not isinstance(value, str)
             or not re.fullmatch(r"[a-zA-Z0-9_.-]{1,100}", value)
         ):
-            raise DocumentError("INVALID_REQUEST", "Invalid identifier.")
+            raise DocumentError("INVALID_REQUEST", f"{key} must be a valid identifier.")
     try:
         model = KfsRequest if body["formType"] == "TW_KFS" else GeneratePdfRequest
         if salesforce_kfs:
@@ -108,17 +169,15 @@ def validate(body, request):
         return model.model_validate(body)
     except ValidationError as exc:
         code = "INVALID_REQUEST"
+        error = exc.errors(include_input=False, include_context=False, include_url=False)[0]
         if body["formType"] == "TW_KFS":
-            errors = exc.errors(
-                include_input=False, include_context=False, include_url=False
-            )
-            loc = errors[0]["loc"]
+            loc = error["loc"]
             if not loc or loc[0] in ("number_of_installments", "repaymentSchedule"):
                 code = "INVALID_REPAYMENT_SCHEDULE"
             elif loc[0] == "data":
                 code = (
                     "REQUIRED_FIELD_MISSING"
-                    if errors[0]["type"] == "missing"
+                    if error["type"] == "missing"
                     else "INVALID_FINANCIAL_DATA"
                 )
-        raise DocumentError(code, "Request failed document validation.") from None
+        raise DocumentError(code, validation_message(error, model, envelope)) from None

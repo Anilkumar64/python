@@ -10,7 +10,7 @@ def get(obj, path):
         if obj is None:
             return None
         if not isinstance(obj, dict):
-            invalid("Expected an object in the Salesforce payload.")
+            invalid(f"Expected an object while reading {path}.")
         obj = obj.get(key)
     return obj
 
@@ -18,7 +18,7 @@ def get(obj, path):
 def scalar(obj, path):
     value = get(obj, path)
     if isinstance(value, (dict, list)):
-        invalid("Expected a scalar Salesforce field.")
+        invalid(f"{path} must be a scalar value.")
     return value
 
 
@@ -42,7 +42,7 @@ def items(obj, path, limit):
     if values is None:
         return []
     if not isinstance(values, list) or any(not isinstance(v, dict) for v in values):
-        invalid("Expected a Salesforce array of objects.")
+        invalid(f"{path} must be an array of objects.")
     if len(values) > limit:
         invalid("The Salesforce array exceeds the document capacity.")
     return values

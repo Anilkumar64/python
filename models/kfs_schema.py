@@ -57,11 +57,12 @@ class RepaymentRow(BaseModel):
     def monetary_value(cls, value):
         return None if value is None else money_input(value)
 
-    @model_validator(mode="after")
-    def validate_row(self):
-        if self.date is not None:
-            calendar_date(self.date)
-        return self
+    @field_validator("date")
+    @classmethod
+    def validate_date(cls, value):
+        if value is not None:
+            calendar_date(value)
+        return value
 
 
 class KfsData(BaseModel):
@@ -109,31 +110,25 @@ class KfsData(BaseModel):
                 and len(value) > 4096
             ):
                 raise ValueError("invalid scalar disclosure")
-            if (
-                key in cls.model_fields
-                and key
-                not in (
-                    "borrower_name",
-                    "date_of_kfs",
-                    "schedule_as_of_date",
-                    "commencement_of_repayment",
-                    "number_of_epis",
-                )
-                and value is not None
-            ):
-                value = money_input(value)
-            if key == "number_of_epis" and isinstance(value, bool):
-                raise ValueError("invalid count")
-            if (
-                key
-                in ("date_of_kfs", "schedule_as_of_date", "commencement_of_repayment")
-                and value is not None
-            ):
-                if not isinstance(value, str):
-                    raise ValueError("invalid date")
-                calendar_date(value)
             normalized[key] = value
         return normalized
+
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def validate_disclosure(cls, value, info):
+        if value is None or info.field_name == "borrower_name":
+            return value
+        if info.field_name == "number_of_epis":
+            if isinstance(value, bool):
+                raise ValueError("invalid count")
+        elif info.field_name in ("date_of_kfs", "schedule_as_of_date", "commencement_of_repayment"):
+            if not isinstance(value, str):
+                raise ValueError("invalid date")
+            calendar_date(value)
+        else:
+            return money_input(value)
+        return value
 
 
 class KfsRequest(BaseModel):

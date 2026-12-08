@@ -298,12 +298,16 @@ def kfs(body, trace_id, language):
         {target: scalar(row, source) for target, source in ROW.items() if source in row}
         for row in items(body, "repaymentSchedule.installments", MAX_KFS_ROWS)
     ]
-    if not rows or any(row.keys() != ROW.keys() for row in rows):
+    if not rows:
         raise DocumentError(
             "INVALID_REPAYMENT_SCHEDULE",
-            "Supply all six instalment keys; pending cell values may be null.",
+            "repaymentSchedule.installments requires at least one row.",
         )
-    for row in rows:
+    for index, row in enumerate(rows):
+        for key, source in ROW.items():
+            if key not in row:
+                raise DocumentError("INVALID_REPAYMENT_SCHEDULE",
+                                    f"repaymentSchedule.installments[{index}].{source} is required.")
         row["date"] = to_date(row["date"])
     for total_key, row_key in (
         ("totalPrincipal", "principal"),
