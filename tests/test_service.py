@@ -104,3 +104,31 @@ def test_signed_kfs_values(client, lang):
     with pymupdf.open(stream=response.content) as doc:
         words = {word[4] for page in doc for word in page.get_text("words")}
     assert {"-100.00", "-18.00", "-12", "-1,000.00", "-10.00", "-1,010.00"} <= words
+
+
+@pytest.mark.parametrize("kind,primary_flag", [("single", False), ("joint", False), ("joint", True)])
+def test_pan_availability_in_pdf(client, kind, primary_flag):
+    from services.template_manager import TemplateManager
+
+    body = payload(kind, "hindi")
+    people = [(body["applicant"], "pan_number", primary_flag, "ABCDE1234F")]
+    if kind == "joint":
+        people.append((body["coApplicant"]["applicant"], "co_applicant_pan_number",
+                       not primary_flag, "PQRST5678G"))
+    for person, _, available, number in people:
+        person["identityDetails"].update(panAvailable=available, panNumber=number)
+
+    response = client.post("/generate-pdf?language=hindi", json=body)
+    assert response.status_code == 200
+    _, path, _ = TemplateManager().paths("TW_APPLICATION_FORM", "hindi", kind == "single")
+    mapping = json.loads(path.read_bytes())["fields"]
+    with pymupdf.open(stream=response.content) as doc:
+        text = "".join(page.get_text() for page in doc)
+        for _, key, available, number in people:
+            field = mapping[key]
+            x, y = field["x"], field["y"]
+            box = pymupdf.Rect(x - 1, y - 11, x + field["max_width"], y + 3)
+            words = doc[field["page"] - 1].get_text(clip=box).split()
+            assert (number if available else "NA") in words
+            if not available:
+                assert number not in text

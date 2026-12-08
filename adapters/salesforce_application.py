@@ -15,7 +15,6 @@ APPLICATION = {
     "mothers_maiden_name": "applicant.mothersMaidenName",
     "mobile_number": "applicant.mobileNumber",
     "email": "applicant.emailAddress",
-    "pan_number": "applicant.identityDetails.panNumber",
     "ckyc_number": "applicant.identityDetails.ckycNumber",
     "id_expiry_date": "applicant.identityDetails.alternateIdExpiryDate",
     "current_landmark": "residentialAddress.landmark",
@@ -123,9 +122,13 @@ def application(body):
     )
     if not data["applicant_name"]:
         invalid("Salesforce applicant name is required.")
-    data["id_proof_name_number"] = joined(
-        get(person, "identityDetails"), "alternateIdType alternateIdNumber", " "
-    )
+    identity = get(person, "identityDetails")
+    pan_available = scalar(identity, "panAvailable")
+    if pan_available is not None and not isinstance(pan_available, bool):
+        invalid("panAvailable must be a JSON boolean.")
+    if pan_available is not False:
+        data["pan_number"] = scalar(identity, "panNumber")
+    data["id_proof_name_number"] = joined(identity, "alternateIdType alternateIdNumber", " ")
     data["current_address"] = joined(get(body, "residentialAddress"), ADDRESS, ", ")
     data["permanent_address"] = joined(get(body, "permanentAddress"), ADDRESS, ", ")
     if get(body, "permanentAddress.sameAsCurrentAddress") is True:
