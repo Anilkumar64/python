@@ -34,8 +34,8 @@ async def lifespan(app):
         if key and (not key.isascii() or not key.isprintable() or key.strip() != key):
             raise ValueError("PDF_API_KEY")
         state.key = key.encode()
-        audit_mode = os.getenv("PDF_AUDIT_ENABLED", "0")
-        if audit_mode not in {"0", "1"}:
+        audit_mode = os.getenv("PDF_AUDIT_ENABLED", "1" if env == "production" else "0")
+        if audit_mode not in {"0", "1"} or (env == "production" and audit_mode != "1"):
             raise ValueError("PDF_AUDIT_ENABLED")
         state.sink = state.audit_key_id = state.audit_secret = None
         if audit_mode == "1":
@@ -77,8 +77,10 @@ async def lifespan(app):
                 async with asyncio.timeout_at(due):
                     await stopped.wait()
             except TimeoutError:
-                due = loop.time() + interval
+                started = loop.time()
                 await asyncio.to_thread(state.health.refresh)
+                delay = interval / 2 if state.health.base else interval
+                due = max(started + delay, loop.time() + 0.01)
 
     monitor = asyncio.create_task(refresh(), name="health-refresher")
     state.health.refresher_alive = lambda: not monitor.done() or state.health.stopping

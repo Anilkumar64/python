@@ -3,7 +3,6 @@ import pymupdf as fitz
 from services.errors import DocumentError
 
 LABELS = {
-    "english": ("IP Address", "OTP Consent Date And Time", "Mobile Number"),
     "assamese": ("আই পি ঠিকনা", "অ’টিপি সন্মতিৰ তাৰিখ আৰু সময়", "ম’বাইল নম্বৰ"),
     "bengali": ("আইপি ঠিকানা", "ওটিপি সম্মতির তারিখ ও সময়", "মোবাইল নম্বর"),
     "gujarati": ("આઈપી સરનામું", "ઓટીપી સંમતિની તારીખ અને સમય", "મોબાઇલ નંબર"),
@@ -53,9 +52,6 @@ def add_consent_captions(source, language, layout, font_dir):
             num_width = fitz.get_text_length(number, fontname="helv", fontsize=8)
             page.insert_text(((box.x0 + number_end - num_width)/2, y+8.85),
                              number, fontname="helv", fontsize=8)
-            if language == "english":
-                page.insert_text((number_end+2, y+8.85), label, fontname="helv", fontsize=9)
-                continue
             font_file = layout["font"] + ".ttf"
             css = (f"@font-face {{font-family:caption;src:url({font_file});font-weight:normal}}"
                    "* {margin:0;padding:0;font-family:caption;font-size:9pt;font-weight:normal;line-height:1}")

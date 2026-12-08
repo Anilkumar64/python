@@ -57,7 +57,7 @@ class Health:
             from services.template_manager import (
                 APP_FORM_TYPE,
                 KFS_FORM_TYPE,
-                LANGUAGES,
+                REGIONAL_LANGUAGES,
             )
 
             if self.monitor.manager is not self.manager:
@@ -69,9 +69,7 @@ class Health:
                 (APP_FORM_TYPE, "applicantOnlyAvailability"),
             ):
                 states = self.registry[kind][variant]
-                for lang in LANGUAGES:
-                    if lang == "english" and kind == APP_FORM_TYPE:
-                        continue
+                for lang in REGIONAL_LANGUAGES:
                     if states.get(lang) != "READY":
                         info_key = (
                             "applicantOnlyResources"

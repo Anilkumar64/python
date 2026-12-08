@@ -25,7 +25,7 @@ from test_service import payload
 
 def send(client, endpoint="/generate-pdf"):
     return client.post(
-        endpoint, params={"language": "english"}, json=payload("kfs", "english")
+        endpoint, params={"language": "hindi"}, json=payload("kfs", "hindi")
     )
 
 
@@ -72,7 +72,7 @@ def test_overlapping_requests(client, monkeypatch):
                 "requestId": "test",
                 "recordId": "test",
                 "data": {},
-                "language": "english",
+                "language": "hindi",
                 "formType": "TW_KFS",
                 "repaymentSchedule": [],
                 "number_of_installments": 0,
@@ -85,6 +85,20 @@ def test_validation(client, code, body, status):
     response = client.post("/generate-pdf", json=body)
     assert (response.status_code, response.json()["errorCode"]) == (status, code)
     assert not generation.generation_lock.locked()
+
+
+def test_english_kfs_excluded(client):
+    ready = client.get("/ready")
+    assert ready.status_code == 200
+    assert ready.json()["auditEnabled"] is True
+    from services.template_manager import REGIONAL_LANGUAGES
+    kfs = ready.json()["documentTypes"]["TW_KFS"]
+    assert len(kfs["languages"]) == 10
+    assert set(kfs["languages"]) == set(kfs["resources"]) == set(kfs["availability"]) == set(REGIONAL_LANGUAGES)
+    for route in ("/generate-pdf", "/generate-pdf-base64"):
+        response = client.post(route, params={"language": "english"}, json=payload("kfs", "hindi"))
+        assert response.status_code == 422
+        assert response.json()["errorCode"] == "UNSUPPORTED_LANGUAGE"
 
 
 def test_protection(client):
@@ -116,7 +130,7 @@ def test_protection(client):
     ],
 )
 def test_document_rejection(client, code):
-    body = payload("kfs", "english")
+    body = payload("kfs", "hindi")
     if code == "INVALID_FINANCIAL_DATA":
         body["loanDetails"]["loanAmount"] = "NaN!"
     elif code == "INVALID_REPAYMENT_SCHEDULE":
@@ -125,7 +139,7 @@ def test_document_rejection(client, code):
         body["aprCalculation"]["additionalAnnualPercentageRate"] = 123
     else:
         body["borrowerDetails"]["accountName"] = "Ravi " * 400
-    response = client.post("/generate-pdf?language=english", json=body)
+    response = client.post("/generate-pdf?language=hindi", json=body)
     assert response.status_code == 422 and response.json()["errorCode"] == code
 
 
@@ -166,7 +180,7 @@ def test_audit_failure(client, monkeypatch):
 def test_event(client):
     response = send(client, "/generate-pdf-base64")
     data = response.json()
-    assert data["fileName"] == f"{data['requestId']}-TW_KFS-english.pdf"
+    assert data["fileName"] == f"{data['requestId']}-TW_KFS-hindi.pdf"
     with sqlite3.connect(main.app.state.sink.path) as db:
         (line,) = db.execute(
             "select event from pdf_audit where trace_id=?",
@@ -214,11 +228,11 @@ def test_approval(client, approved_root, monkeypatch, tmp_path, fault):
     source = TemplateManager(approved_root)
     candidate = TemplateManager(tmp_path)
     for old, new in zip(
-        source.paths("TW_KFS", "english"), candidate.paths("TW_KFS", "english")
+        source.paths("TW_KFS", "hindi"), candidate.paths("TW_KFS", "hindi")
     ):
         new.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(old, new)
-    approval = candidate.paths("TW_KFS", "english")[2]
+    approval = candidate.paths("TW_KFS", "hindi")[2]
     if fault == "missing":
         approval.unlink()
     else:
@@ -231,7 +245,7 @@ def test_approval(client, approved_root, monkeypatch, tmp_path, fault):
             ).isoformat()
         approval.write_text(json.dumps(record))
         if fault == "expired":
-            candidate.resolve("TW_KFS", "english")
+            candidate.resolve("TW_KFS", "hindi")
             time.sleep(0.31)
     monkeypatch.setitem(main.app.state._state, "templates", candidate)
     response = send(client)
@@ -243,7 +257,7 @@ def test_approval(client, approved_root, monkeypatch, tmp_path, fault):
     health = Health(candidate, main.app.state.sink, "test")
     health.refresh()
     assert (
-        health.registry["TW_KFS"]["availability"]["english"] == "MAPPING_NOT_VERIFIED"
+        health.registry["TW_KFS"]["availability"]["hindi"] == "MAPPING_NOT_VERIFIED"
     )
     assert "TEMPLATE_UNAVAILABLE" in health.snapshot["reasons"]
 
@@ -366,14 +380,14 @@ def test_field_diagnostic(approved_root):
     from services.template_manager import validate_mapping
     import pymupdf
 
-    template, mapping, _ = TemplateManager(approved_root).paths("TW_KFS", "english")
+    template, mapping, _ = TemplateManager(approved_root).paths("TW_KFS", "hindi")
     spec = json.loads(mapping.read_bytes())
     spec["fields"]["borrower_name"]["alignment"] = "up"
     with (
         pymupdf.open(template) as doc,
         pytest.raises(ValueError, match="fields.borrower_name.*alignment"),
     ):
-        validate_mapping(spec, doc, "TW_KFS", "english")
+        validate_mapping(spec, doc, "TW_KFS", "hindi")
 
 
 def test_concurrent_sqlite_startup(tmp_path):
@@ -398,7 +412,7 @@ def test_audit_off(monkeypatch, approved_root, tmp_path, mode):
     monkeypatch.delenv("PDF_AUDIT_ENABLED", raising=False)
     if mode is not None:
         monkeypatch.setenv("PDF_AUDIT_ENABLED", mode)
-    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("APP_ENV", "development")
     monkeypatch.setenv("PDF_API_KEY", "test")
     monkeypatch.delenv("PDF_AUDIT_HMAC_KEY", raising=False)
     monkeypatch.delenv("PDF_AUDIT_DB_URL", raising=False)
@@ -422,3 +436,11 @@ def test_audit_off(monkeypatch, approved_root, tmp_path, mode):
         assert send(api).content.startswith(b"%PDF-")
         assert send(api, "/generate-pdf-base64").json()["pdfBase64"]
     assert not path.exists()
+
+
+def test_production_refuses_disabled_audit(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("PDF_API_KEY", "test")
+    monkeypatch.setenv("PDF_AUDIT_ENABLED", "0")
+    with pytest.raises(RuntimeError), TestClient(main.app):
+        pass

@@ -15,7 +15,7 @@ from typing import get_args
 
 import pymupdf as fitz
 
-from models.schemas import Language
+from models.schemas import RegionalLanguage
 from services.errors import DocumentError
 
 BASE_DIR = Path(__file__).resolve().parents[1]
@@ -28,7 +28,13 @@ KFS_FOLDER = Path("TW-Key_Factor_Statement")
 APP_FORM_TYPE = "TW_APPLICATION_FORM"
 KFS_FORM_TYPE = "TW_KFS"
 TYPES = (APP_FORM_TYPE, KFS_FORM_TYPE)
-LANGUAGES = get_args(Language)
+REGIONAL_LANGUAGES = get_args(RegionalLanguage)
+LANGUAGES = ("english", *REGIONAL_LANGUAGES)
+
+
+def document_languages(kind):
+    return REGIONAL_LANGUAGES if kind == KFS_FORM_TYPE else LANGUAGES
+
 COLUMNS = (
     "installment_no",
     "date",
@@ -71,7 +77,7 @@ def rectangle(values, bounds):
 
 def validate_mapping(mapping, document, kind, language):
     require(
-        kind in TYPES and language in LANGUAGES, "Unsupported document_type or language"
+        kind in TYPES and language in document_languages(kind), "Unsupported document_type or language"
     )
     require(
         mapping["schema_version"] == 2
@@ -353,7 +359,7 @@ class TemplateManager:
             raise DocumentError(
                 "UNSUPPORTED_DOCUMENT_TYPE", "Unsupported document type."
             )
-        if language not in LANGUAGES:
+        if language not in document_languages(kind):
             raise DocumentError("UNSUPPORTED_LANGUAGE", "Unsupported language.")
         if kind == KFS_FORM_TYPE:
             sub, prefix = KFS_FOLDER, "TW_Key_Facts_Statement"
@@ -519,6 +525,7 @@ class TemplateManager:
         for lang in LANGUAGES:
             self._load(APP_FORM_TYPE, lang)
             self._load(APP_FORM_TYPE, lang, True)
+        for lang in REGIONAL_LANGUAGES:
             self._load(KFS_FORM_TYPE, lang)
 
     def available_document_types(self):
@@ -530,7 +537,7 @@ class TemplateManager:
         for kind in TYPES:
             states = {}
             resources = {}
-            for lang in LANGUAGES:
+            for lang in document_languages(kind):
                 try:
                     self._cached_resource(kind, lang)
                     states[lang] = "READY"

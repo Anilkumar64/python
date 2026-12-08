@@ -38,7 +38,8 @@ async def ready(request: Request):
         return JSONResponse({"errorCode": "AUTHENTICATION_FAILED"}, status_code=401)
     health = app.state.health
     return JSONResponse(
-        {**health.snapshot, "documentTypes": health.registry},
+        {**health.snapshot, "documentTypes": health.registry,
+         "release": app.state.release, "auditEnabled": app.state.sink is not None},
         status_code=200 if health.snapshot["status"] == "UP" else 503,
     )
 

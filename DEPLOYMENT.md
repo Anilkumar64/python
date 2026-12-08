@@ -15,7 +15,7 @@ Gunicorn loads `main:app`. The routes delegate request parsing and Salesforce va
 
 ## Configuration
 
-- Set APP_ENV to production. Supply a printable PDF_API_KEY. PDF auditing defaults to off (PDF_AUDIT_ENABLED=0). To resume generation auditing, set PDF_AUDIT_ENABLED=1 and supply an independent PDF_AUDIT_HMAC_KEY of at least 32 UTF-8 bytes. PDF_AUDIT_KEY_ID defaults to v1. Rotate the key and its ID together and retain previous verification keys securely.
+- Set APP_ENV to production. Supply a printable PDF_API_KEY. Production requires auditing. Development can run with auditing disabled. For production set PDF_AUDIT_ENABLED=1 and supply an independent PDF_AUDIT_HMAC_KEY of at least 32 UTF-8 bytes. PDF_AUDIT_KEY_ID defaults to v1. Rotate the key and its ID together and retain previous verification keys securely.
 - With auditing enabled, supply PDF_AUDIT_DB_URL for PostgreSQL across replicas. Alternatively, supply PDF_AUDIT_DB as a path on a persistent single-host volume writable by the service UID. PostgreSQL takes precedence when both are set. PDF_AUDIT_RETENTION_DAYS defaults to 90. Workers apply retention at startup.
 - PDF_SERVICE_RELEASE identifies the deployment. RENDER_GIT_COMMIT supplies a fallback. MAX_REQUEST_BYTES, MAX_PDF_BYTES, MAX_DATA_KEYS and MAX_KFS_ROWS limit the accepted work. GENERATION_TIMEOUT_SECONDS defaults to 30.
 - WEB_CONCURRENCY defaults to one process. MAX_REQUESTS defaults to 500 and MAX_REQUESTS_JITTER to 50. GRACEFUL_SHUTDOWN_SECONDS defaults to 45. The launcher accepts HOST and PORT. The full example is in .env.example.
@@ -25,7 +25,7 @@ Gunicorn loads `main:app`. The routes delegate request parsing and Salesforce va
 
 Place the reviewed receipt beside the matching *_fields.json using the same stem and the suffix *_approval.json. Include the reviewer's name in reviewer, the SHA-256 hashes of the exact source PDF and mapping bytes in template_sha256 and mapping_sha256, and an ISO 8601 timestamp with an explicit timezone in expires_at. Ship the PDF, map and receipt as an immutable release. Restart workers when replacing them. Workers recheck expiry at every resolution. Renew approvals before expiry.
 
-Public GET /health returns UP or DOWN with reason codes and uses HTTP 503 when DOWN. GET /ready requires X-API-Key and includes both application variants. Required coverage is eleven KFS editions and ten regional editions of each application variant. English application generation also works if its original resources and approval are installed. Each worker measures its own store and resources. A server-side render failure marks that worker unhealthy for 60 seconds. Health reads use the cached probe results.
+Public GET /health returns UP or DOWN with reason codes and uses HTTP 503 when DOWN. GET /ready requires X-API-Key and includes the release identifier, audit-enabled flag, and both application variants. Verify a generation using its X-Trace-Id in the target PostgreSQL database. For a remote database with measured network latency above the default 350 ms readiness probe deadline, tune PDF_AUDIT_PROBE_TIMEOUT_MS for that environment. Required coverage is ten regional KFS editions and ten regional editions of each application variant. English application generation also works if its original resources and approval are installed. Each worker measures its own store and resources. A server-side render failure marks that worker unhealthy for 60 seconds. Health reads use the cached probe results.
 
 ## Audit verification
 

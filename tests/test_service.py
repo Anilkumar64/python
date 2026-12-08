@@ -6,7 +6,6 @@ import pytest
 
 
 NAMES = dict(
-    english="Ravi",
     assamese="আশা",
     bengali="রিয়া",
     gujarati="આશા",
@@ -42,7 +41,6 @@ def payload(kind, language):
         (k, lang)
         for k in ("single", "joint", "kfs")
         for lang in NAMES
-        if lang != "english" or k == "kfs"
     ],
 )
 def test_golden(client, kind, lang):

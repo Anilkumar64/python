@@ -5,8 +5,7 @@ from typing import Dict, List, Literal, Optional, Union
 
 from pydantic import BaseModel, Field, StrictBool, field_validator
 
-Language = Literal[
-    "english",
+RegionalLanguage = Literal[
     "hindi",
     "assamese",
     "bengali",
@@ -18,6 +17,8 @@ Language = Literal[
     "tamil",
     "telugu",
 ]
+
+Language = Union[Literal["english"], RegionalLanguage]
 
 Scalar = Union[str, bool, int, Decimal, None]
 

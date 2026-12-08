@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from models.schemas import Language
+from models.schemas import RegionalLanguage
 
 Identifier = Annotated[str, Field(pattern=r"^[A-Za-z0-9_.-]{1,100}$")]
 Amount = Annotated[
@@ -142,7 +142,7 @@ class KfsRequest(BaseModel):
     recordId: Identifier
     sourceSystem: str | None = Field("SALESFORCE", max_length=64)
     formType: Literal["TW_KFS"] = "TW_KFS"
-    language: Language
+    language: RegionalLanguage
     data: KfsData
     number_of_installments: int = Field(ge=1, strict=True)
     repaymentSchedule: list[RepaymentRow] = Field(min_length=1)

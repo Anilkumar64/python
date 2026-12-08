@@ -7,7 +7,7 @@ A FastAPI service that generates a Key Facts Statement (KFS) or a Digital Applic
 - **KFS** uses `metadata.documentType = "TWO_WHEELER_LOAN_KFS"`. The service fills disclosures and paginates the supplied repayment schedule. [Example KFS payload](tests/fixtures/kfs.json)
 - **Digital Application Form** uses `requestMetadata.formType = "DIGITAL_APPLICATION_FORM"`. Set `requestMetadata.hasCoApplicant` to the JSON boolean `false` for an applicant-only form, or `true` and supply the `coApplicant` details for a joint form. [Example application payload](tests/fixtures/application-full.json)
 
-Both documents have Assamese, Bengali, Gujarati, Hindi, Kannada, Malayalam, Marathi, Odia, Tamil, and Telugu templates. KFS also has English. Use the authenticated `/ready` endpoint to see which editions are available in a running deployment.
+Both documents have Assamese, Bengali, Gujarati, Hindi, Kannada, Malayalam, Marathi, Odia, Tamil, and Telugu templates. KFS supports these ten regional languages exclusively. Use the authenticated `/ready` endpoint to see which editions are available in a running deployment.
 
 ## Run locally
 
@@ -18,7 +18,7 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install --require-hashes -r requirements.lock
 export PDF_API_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')"
-export APP_ENV=production PDF_AUDIT_ENABLED=0 REQUIRE_TEMPLATE_APPROVAL=0
+export APP_ENV=development PDF_AUDIT_ENABLED=0 REQUIRE_TEMPLATE_APPROVAL=0
 export HOST=127.0.0.1 PORT=8000
 python server.py &
 PDF_SERVER_PID=$!
@@ -36,8 +36,8 @@ curl --fail --silent --show-error -H "X-API-Key: $PDF_API_KEY" \
 curl --fail --silent --show-error \
   -H "X-API-Key: $PDF_API_KEY" -H 'Content-Type: application/json' \
   --data-binary @tests/fixtures/kfs.json \
-  'http://127.0.0.1:8000/generate-pdf?language=english' \
-  --output kfs-english.pdf
+  'http://127.0.0.1:8000/generate-pdf?language=hindi' \
+  --output kfs-hindi.pdf
 ```
 
 For an application form, use `tests/fixtures/application-full.json`, select `language=hindi`, and save the response as `application-hindi.pdf`. If the payload also specifies a language, it must agree with the query parameter.

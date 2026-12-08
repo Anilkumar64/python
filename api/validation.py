@@ -10,7 +10,7 @@ from models.kfs_schema import KfsRequest, SalesforceKfsRequest
 from adapters.salesforce_payload import normalize
 from models.schemas import GeneratePdfRequest
 from services.errors import DocumentError
-from services.template_manager import LANGUAGES, TYPES
+from services.template_manager import TYPES, document_languages
 from settings import MAX_DATA_KEYS, MAX_KFS_ROWS, MAX_REQUEST_BYTES
 
 
@@ -68,7 +68,7 @@ def validate(body, request):
         raise DocumentError("UNSUPPORTED_DOCUMENT_TYPE", "Unsupported document type.")
     body["formType"] = kind.upper()
     lang = body.get("language")
-    if not isinstance(lang, str) or lang.strip().lower() not in LANGUAGES:
+    if not isinstance(lang, str) or lang.strip().lower() not in document_languages(body["formType"]):
         raise DocumentError("UNSUPPORTED_LANGUAGE", "Unsupported language.")
     if len(body["data"]) > MAX_DATA_KEYS or len(body) > 16:
         raise DocumentError("REQUEST_TOO_LARGE", "Too many request fields.", 413)
