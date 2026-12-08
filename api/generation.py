@@ -1,6 +1,7 @@
 """Run one document generation per worker and record its audit outcome."""
 
 import base64
+from dataclasses import asdict
 from datetime import UTC, datetime
 import hmac
 import json
@@ -200,7 +201,7 @@ def pipeline(request, as_json):
                 requestId=getattr(request.state, "correlation", request_id),
                 errorCode=exc.code,
                 message=str(exc),
-                **({"errors": exc.errors} if exc.status == 422 else {}),
+                **({"errors": exc.errors, "errorDetails": [asdict(detail) for detail in exc.details]} if exc.status == 422 else {}),
             ),
             status_code=exc.status,
             headers=headers,

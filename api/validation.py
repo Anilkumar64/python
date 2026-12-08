@@ -13,7 +13,7 @@ from adapters.salesforce_application import APPLICATION
 from models.kfs_schema import KfsData, KfsRequest, RepaymentRow, SalesforceKfsRequest, SalesforceRepaymentRow
 from adapters.salesforce_payload import normalize, to_date
 from models.schemas import GeneratePdfRequest
-from services.errors import DocumentError
+from services.errors import DocumentError, ErrorDetail
 from services.template_manager import TYPES, document_languages
 from settings import MAX_DATA_KEYS, MAX_KFS_ROWS, MAX_REQUEST_BYTES
 
@@ -119,7 +119,8 @@ def validation_message(error, model, envelope):
             "Value error, invalid calendar date": "must be a valid calendar date",
         }.get(error["msg"], reason)
     received = "no value supplied" if error["type"] == "missing" else json_type(error.get("input"))
-    return f"{field or 'Request'} {reason}. Received {received}."
+    return ErrorDetail(f"{field or 'Request'} {reason}. Received {received}.",
+                       error["type"].upper(), field)
 
 
 def application_diagnostics(body):
@@ -135,17 +136,19 @@ def application_diagnostics(body):
             try:
                 scalar(part, path)
             except DocumentError as exc:
-                issues.append(prefix + str(exc))
+                issues.append(ErrorDetail(prefix + str(exc), "FIELD_TYPE", prefix + path))
         for path in ("requestMetadata.hasCoApplicant", "applicant.identityDetails.panAvailable"):
             try:
                 value = scalar(part, path)
             except DocumentError as exc:
-                issues.append(prefix + str(exc))
+                issues.append(ErrorDetail(prefix + str(exc), "FIELD_TYPE", prefix + path))
                 continue
             parent = part.get("requestMetadata")
             explicit_flag = path.startswith("requestMetadata.") and isinstance(parent, dict) and "hasCoApplicant" in parent
             if (explicit_flag or value is not None) and type(value) is not bool:
-                issues.append(f"{prefix}{path} must be a JSON boolean. Received {json_type(value)}.")
+                field = prefix + path
+                issues.append(ErrorDetail(f"{field} must be a JSON boolean. Received {json_type(value)}.",
+                                          "BOOL_TYPE", field))
     return issues
 
 
@@ -157,7 +160,8 @@ def kfs_row_diagnostics(body):
     issues = []
     for index, row in enumerate(rows):
         if not isinstance(row, dict):
-            issues.append(f"repaymentSchedule.installments[{index}] must be an object.")
+            field = f"repaymentSchedule.installments[{index}]"
+            issues.append(ErrorDetail(f"{field} must be an object.", "OBJECT_TYPE", field))
             continue
         values = {key: row[source] for key, source in PRODUCT.repayment_fields.items() if source in row}
         if "date" in values:
@@ -168,7 +172,8 @@ def kfs_row_diagnostics(body):
             for error in exc.errors(include_context=False, include_url=False):
                 if error["type"] == "missing":
                     source = PRODUCT.repayment_fields[error["loc"][0]]
-                    issues.append(f"repaymentSchedule.installments[{index}].{source} is required.")
+                    field = f"repaymentSchedule.installments[{index}].{source}"
+                    issues.append(ErrorDetail(f"{field} is required.", "MISSING", field))
                 else:
                     error["loc"] = ("repaymentSchedule", index, *error["loc"])
                     issues.append(validation_message(error, SalesforceKfsRequest, "metadata"))
@@ -190,7 +195,7 @@ def validate_request(raw, request):
             issues.extend(kfs_row_diagnostics(body))
         if not issues:
             raise
-        issues.extend(exc.errors)
+        issues.extend(exc.details)
         raise DocumentError(code, issues[0], errors=issues) from None
     if issues:
         raise DocumentError("INVALID_REQUEST", issues[0], errors=issues)

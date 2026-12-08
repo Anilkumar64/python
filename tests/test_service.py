@@ -297,3 +297,9 @@ def test_unquoted_pan_and_unterminated_alternate_id_type(client):
     assert "applicant.identityDetails.panNumber" in errors[0] and "unquoted" in errors[0]
     assert "applicant.identityDetails.alternateIdType" in errors[1] and "closing quote" in errors[1]
     assert "ABCD123455" not in response.text and "assport" not in response.text
+    details = response.json()["errorDetails"]
+    assert [detail["message"] for detail in details] == errors
+    assert [(d["field"], d["code"], d["line"], d["column"]) for d in details] == [
+        ("applicant.identityDetails.panNumber", "UNQUOTED_VALUE", 42, 20),
+        ("applicant.identityDetails.alternateIdType", "UNTERMINATED_STRING", 44, 26),
+    ]

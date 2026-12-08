@@ -6,6 +6,7 @@ import re
 
 from adapters.salesforce_application import APPLICATION
 from core.kfs_product import PRODUCT
+from services.errors import ErrorDetail
 
 # The decoder has already checked the prefix. Tokenize only that prefix so
 # punctuation or escaped quotes inside completed strings cannot look like keys.
@@ -73,11 +74,13 @@ def syntax_message(error):
             literal = re.compile(r"(True|False|None)(?=[,}\]\s]|$)").match(error.doc, error.pos)
             if literal:
                 received = f"{literal[0]} (invalid JSON token)"
-            return member_message(path, key, received, location)
-    return f"Invalid JSON at {location}. {error.msg}."
+            return member_message(path, key, received, error.lineno, error.colno,
+                                  "MISSING_VALUE" if received == "no value supplied" else "INVALID_TOKEN")
+    return ErrorDetail(f"Invalid JSON at {location}. {error.msg}.", "INVALID_JSON",
+                       line=error.lineno, column=error.colno)
 
 
-def member_message(path, key, received, location):
+def member_message(path, key, received, line, column, code):
     expected = "a JSON value"
     if key in BOOLEAN:
         expected = "true or false"
@@ -85,7 +88,8 @@ def member_message(path, key, received, location):
         expected = "a quoted string or null"
     elif key in NUMBER:
         expected = "a number"
-    return f"{path} expected {expected}, got {received} ({location})."
+    return ErrorDetail(f"{path} expected {expected}, got {received} (line {line}, column {column}).",
+                       code, path, line, column)
 
 
 def recover_members(doc):
@@ -104,8 +108,9 @@ def recover_members(doc):
                 and re.compile(r"\s*:").match(doc, end)):
             pos = match.start()
             line = bisect_right(lines, pos)
-            messages.append(f"Expected a comma between object fields at line {line}, "
-                            f"column {pos - lines[line-1] + 1}.")
+            column = pos - lines[line-1] + 1
+            messages.append(ErrorDetail(f"Expected a comma between object fields at line {line}, "
+                                        f"column {column}.", "MISSING_COMMA", line=line, column=column))
             pieces.extend((doc[copied:pos], ","))
             copied = pos
             stack[-1][1] = None
@@ -126,19 +131,23 @@ def recover_members(doc):
                         path += ("." if path else "") + (key or "field")
                 replacement = "null"
                 if missing:
+                    code = "MISSING_VALUE"
                     received = "no value supplied"
                 elif invalid:
+                    code = "INVALID_TOKEN"
                     received = f"{token} (invalid JSON token)"
                     replacement = {"True": "true", "False": "false", "None": "null"}[token]
                 elif broken_string:
+                    code = "UNTERMINATED_STRING"
                     received = "a string missing its closing quote"
                     if token.rstrip().endswith(","):
                         replacement += ","
                         token = ","
                 else:
+                    code = "UNQUOTED_VALUE"
                     received = "an unquoted token"
                 messages.append(member_message(path, stack[-1][1], received,
-                                               f"line {line}, column {pos - lines[line-1] + 1}"))
+                                               line, pos - lines[line-1] + 1, code))
                 pieces.extend((doc[copied:pos], replacement))
                 copied = pos if missing else end
         if token in ("{", "["):
