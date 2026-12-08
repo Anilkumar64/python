@@ -180,7 +180,7 @@ def test_audit_failure(client, monkeypatch):
 def test_event(client):
     response = send(client, "/generate-pdf-base64")
     data = response.json()
-    assert data["fileName"] == f"{data['requestId']}-TW_KFS-hindi.pdf"
+    assert data["fileName"] == "TEST-KFS-1_KFS_Hindi.pdf"
     with sqlite3.connect(main.app.state.sink.path) as db:
         (line,) = db.execute(
             "select event from pdf_audit where trace_id=?",

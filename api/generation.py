@@ -124,11 +124,10 @@ def pipeline(request, as_json):
             (time.monotonic() - started) * 1000, 2
         )
         try:
-            manager = state.templates.current(
-                req.formType, req.language, uses_applicant_only(req)
-            )
+            applicant_only = uses_applicant_only(req)
+            manager = state.templates.current(req.formType, req.language, applicant_only)
             (pdf, count, unmapped), stages = timed_generation(
-                route_and_generate, req, manager
+                route_and_generate, req, manager, applicant_only
             )
         except Exception as exc:
             if not isinstance(exc, DocumentError) or exc.status >= 500:
@@ -141,9 +140,17 @@ def pipeline(request, as_json):
         )
         event["durations"].update(stages)
         event["template_sha256"], event["mapping_sha256"], event["approval_sha256"] = (
-            manager.versions[req.formType, req.language, uses_applicant_only(req)]
+            manager.versions[req.formType, req.language, applicant_only]
         )
-        filename = f"{request_id}-{req.formType}-{req.language}.pdf"
+        reference = req.recordId or request_id
+        document_label = "KFS"
+        if req.formType == "TW_APPLICATION_FORM":
+            event["application_variant"] = "applicant_only" if applicant_only else "with_co_applicant"
+            document_label = "Application_Applicant" if applicant_only else "Application_Joint"
+            case_id = req.data.get("case_id")
+            if isinstance(case_id, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,99}", case_id):
+                reference = case_id
+        filename = f"{reference}_{document_label}_{req.language.title()}.pdf"
         if as_json:
             result = GeneratePdfBase64Response(
                 requestId=request_id,

@@ -24,3 +24,15 @@ class DocumentError(Exception):
         super().__init__(message.message if isinstance(message, ErrorDetail) else message)
         self.code = code
         self.status = status
+
+
+@dataclass(frozen=True, kw_only=True)
+class OverflowDetail(ErrorDetail):
+    page: int
+    language: str
+
+
+def field_overflow(field, page, language):
+    message = f"Value does not fit field {field} on page {page} ({language.title()})."
+    return DocumentError("FIELD_OVERFLOW", OverflowDetail(message, "FIELD_OVERFLOW", field,
+                                                          page=page, language=language))

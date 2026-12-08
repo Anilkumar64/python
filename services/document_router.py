@@ -16,7 +16,7 @@ def uses_applicant_only(req):
     )
 
 
-def route_and_generate(req, templates):
+def route_and_generate(req, templates, applicant_only=None):
     try:
         if isinstance(req, KfsRequest):
             return fill_kfs(req, templates)
@@ -24,7 +24,8 @@ def route_and_generate(req, templates):
             raise DocumentError(
                 "UNSUPPORTED_DOCUMENT_TYPE", "Unsupported document type."
             )
-        applicant_only = uses_applicant_only(req)
+        if applicant_only is None:
+            applicant_only = uses_applicant_only(req)
         data = req.data
         if req.hasCoApplicant is True:
             name = data.get("co_applicant_name")

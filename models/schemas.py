@@ -5,7 +5,7 @@ from typing import Dict, List, Literal, Optional, Union
 
 from pydantic import BaseModel, Field, StrictBool, field_validator
 
-from services.errors import ErrorDetail
+from services.errors import ErrorDetail, OverflowDetail
 
 RegionalLanguage = Literal[
     "hindi",
@@ -73,4 +73,4 @@ class ErrorResponse(BaseModel):
     errorCode: str
     message: str
     errors: list[str] | None = None
-    errorDetails: list[ErrorDetail] | None = None
+    errorDetails: list[OverflowDetail | ErrorDetail] | None = None

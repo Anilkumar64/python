@@ -1,8 +1,13 @@
+import base64
 import json
+import sqlite3
 from pathlib import Path
 
 import pymupdf
 import pytest
+
+import main
+from services.audit import signature
 
 
 NAMES = dict(
@@ -303,3 +308,55 @@ def test_unquoted_pan_and_unterminated_alternate_id_type(client):
         ("applicant.identityDetails.panNumber", "UNQUOTED_VALUE", 42, 20),
         ("applicant.identityDetails.alternateIdType", "UNTERMINATED_STRING", 44, 26),
     ]
+
+
+@pytest.mark.parametrize("kind,label,variant", [
+    ("single", "Application_Applicant", "applicant_only"),
+    ("joint", "Application_Joint", "with_co_applicant"),
+    ("kfs", "KFS", None),
+])
+@pytest.mark.parametrize("endpoint", ["/generate-pdf", "/generate-pdf-base64"])
+def test_download_filename_and_audited_variant(client, kind, label, variant, endpoint):
+    body = payload(kind, "telugu")
+    reference = "TEST-KFS-1" if kind == "kfs" else body["application"]["caseId"]
+    response = client.post(endpoint + "?language=telugu", json=body)
+    assert response.status_code == 200
+    expected = f"{reference}_{label}_Telugu.pdf"
+    if endpoint.endswith("base64"):
+        assert response.json()["fileName"] == expected
+        assert base64.b64decode(response.json()["pdfBase64"]).startswith(b"%PDF-")
+    else:
+        assert response.headers["content-disposition"] == f'attachment; filename="{expected}"'
+        assert response.content.startswith(b"%PDF-")
+    with sqlite3.connect(main.app.state.sink.path) as db:
+        event = json.loads(db.execute("select event from pdf_audit where trace_id=?",
+                           (response.headers["x-trace-id"],)).fetchone()[0])
+    assert event.get("application_variant") == variant
+    mac = event.pop("event_hmac")
+    assert signature(main.app.state.audit_secret, event) == mac
+
+
+@pytest.mark.parametrize("kind,field", [("single", "applicant_name"), ("kfs", "borrower_name")])
+def test_overflow_location(client, kind, field):
+    body = payload(kind, "hindi")
+    person = body["applicant"] if kind == "single" else body["borrowerDetails"]
+    person["fullName" if kind == "single" else "accountName"] = "PrivateName " * 200
+    response = client.post("/generate-pdf?language=hindi", json=body)
+    assert response.status_code == 422
+    detail = response.json()["errorDetails"][0]
+    assert (detail["code"], detail["field"], detail["page"], detail["language"]) == (
+        "FIELD_OVERFLOW", field, 1, "hindi")
+    assert "PrivateName" not in response.text
+
+
+def test_schedule_continuation_overflow():
+    from services.errors import DocumentError
+    from services.table_generator import generate_table_pdf
+
+    with pytest.raises(DocumentError) as caught:
+        generate_table_pdf([["1"], ["9" * 30]], [{"key": "total", "width": 24}],
+                           row_height=12, font_size=8, available_height=24,
+                           page=7, language="tamil", row_offset=34)
+    detail = caught.value.details[0]
+    assert (detail.field, detail.page, detail.language) == ("repaymentSchedule[35].total", 7, "tamil")
+    assert "9999" not in detail.message

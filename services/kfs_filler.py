@@ -45,7 +45,7 @@ def _copy(page, target, original, source, clip, manifest, replacements=()):
 
 
 @phase("scheduleCompositionMs")
-def _compose_repayment_schedule(doc, original, rows, table, manifest, note_fields):
+def _compose_repayment_schedule(doc, original, rows, table, manifest, note_fields, language):
     source = table["source_page"] - 1
     header, body, notes, footer = [
         fitz.Rect(table[k])
@@ -98,6 +98,7 @@ def _compose_repayment_schedule(doc, original, rows, table, manifest, note_field
                 row_height=h,
                 font_size=table["font_size"],
                 available_height=floor - top,
+                page=page.number + 1, language=language, row_offset=start,
             )
             target = fitz.Rect(body.x0, top, body.x1, top + height)
             with fitz.open(stream=fragment, filetype="pdf") as frag:
@@ -172,7 +173,7 @@ def fill_kfs(req, templates):
                 page.apply_redactions(images=0, graphics=0)
         populate(doc, {**mapping, "fields": static}, values, manifest, financial=True)
         final, dy = _compose_repayment_schedule(
-            doc, original, rows, table, manifest, notes
+            doc, original, rows, table, manifest, notes, req.language
         )
         shifted = {
             k: {

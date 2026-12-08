@@ -10,7 +10,7 @@ from pydantic import TypeAdapter, ValidationError
 from models.kfs_schema import Amount, money_input
 
 import pymupdf as fitz
-from services.errors import DocumentError
+from services.errors import DocumentError, field_overflow
 from services.pdf_validator import Entry, Manifest, validate_output
 
 CURRENCY = TypeAdapter(Amount)
@@ -151,9 +151,7 @@ def populate(doc, mapping, data, manifest, financial=False):
                 if spec["overflow_policy"] == "skip" and not required:
                     manifest.skipped[key] = "overflow"
                     break
-                raise DocumentError(
-                    "FIELD_OVERFLOW", f"Value does not fit field {key}."
-                )
+                raise field_overflow(key, page_index + 1, mapping["language"])
             size = max(minimum, size - 0.25)
     return sorted(set(data) - {f.get("source", k) for k, f in fields.items()})
 

@@ -10,7 +10,7 @@ from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import Table, TableStyle
 
-from services.errors import DocumentError
+from services.errors import DocumentError, field_overflow
 
 
 def build_schedule_rows(schedule, columns):
@@ -32,17 +32,15 @@ def build_schedule_rows(schedule, columns):
 
 
 @phase("tableFragmentMs")
-def generate_table_pdf(rows, columns, *, row_height, font_size, available_height):
+def generate_table_pdf(rows, columns, *, row_height, font_size, available_height,
+                       page, language, row_offset):
     font_name = "Helvetica-Bold"
     widths = [c["width"] for c in columns]
-    for row in rows:
-        if any(
-            stringWidth(text, font_name, font_size) > width - 6
-            for text, width in zip(row, widths)
-        ):
-            raise DocumentError(
-                "FIELD_OVERFLOW", "Repayment value exceeds its approved column width."
-            )
+    for index, row in enumerate(rows, row_offset):
+        for text, column in zip(row, columns):
+            if stringWidth(text, font_name, font_size) > column["width"] - 6:
+                field = f"repaymentSchedule[{index}].{column['key']}"
+                raise field_overflow(field, page, language)
     style = [
         ("FONTNAME", (0, 0), (-1, -1), font_name),
         ("FONTSIZE", (0, 0), (-1, -1), font_size),
