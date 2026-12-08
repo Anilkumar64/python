@@ -77,9 +77,15 @@ async def lifespan(app):
                 async with asyncio.timeout_at(due):
                     await stopped.wait()
             except TimeoutError:
+                recovering = bool(state.health.base)
                 started = loop.time()
                 await asyncio.to_thread(state.health.refresh)
-                delay = interval / 2 if state.health.base else interval
+                delay = interval
+                if state.health.base:
+                    delay -= interval / 2
+                elif recovering:
+                    # Balance the shorter recovery poll when a dependency flaps.
+                    delay += interval / 2
                 due = max(started + delay, loop.time() + 0.01)
 
     monitor = asyncio.create_task(refresh(), name="health-refresher")
