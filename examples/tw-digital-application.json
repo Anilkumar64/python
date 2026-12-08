@@ -1,0 +1,260 @@
+{
+  "requestMetadata": {
+    "requestId": "TW-APP-2612082015",
+    "requestTimestamp": "2026-12-08T20:15:12+05:30",
+    "sourceSystem": "SFDC",
+    "businessUnit": "TW",
+    "formType": "DIGITAL_APPLICATION_FORM",
+    "formVersion": "1",
+    "hasCoApplicant": false
+  },
+  "application": {
+    "salesforceOpportunityId": "006TW00000A7V8P",
+    "caseId": "TW-2612082015",
+    "applicationType": "TOP_UP",
+    "contractNumber": "TW-PN-240318",
+    "rcNumber": "MH12VJ2784",
+    "purposeOfLoan": "OTHER",
+    "otherLoanPurpose": "Engine and clutch overhaul",
+    "caseType": "general",
+    "webtopId": "WT-2612082015"
+  },
+  "applicant": {
+    "applicantRole": "PRIMARY",
+    "salutation": "Ms",
+    "firstName": "Neha",
+    "middleName": "Anil",
+    "lastName": "Kulkarni",
+    "dateOfBirth": "1993-09-18",
+    "gender": "FEMALE",
+    "maritalStatus": "SINGLE",
+    "mothersMaidenName": "Anjali Desai",
+    "mobileNumber": "9000014826",
+    "emailAddress": "neha.kulkarni@example.com",
+    "photo": {
+      "fileName": "synthetic.png",
+      "contentType": "image/png",
+      "encoding": "base64",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNoAAAAggCBd81ytgAAAABJRU5ErkJggg=="
+    },
+    "identityDetails": {
+      "panAvailable": false,
+      "panNumber": null,
+      "form60OrForm97Applicable": true,
+      "alternateIdType": "Passport",
+      "alternateIdNumber": "V4817263",
+      "alternateIdExpiryDate": "2031-03-15",
+      "ckycNumber": "74000000014826"
+    },
+    "disabilityDetails": {
+      "personWithDisability": false,
+      "disabilityType": null,
+      "disabilityPercentage": null,
+      "udidNumber": null,
+      "udidEnrollmentNumber": null,
+      "udidCardType": null,
+      "udidValidity": null,
+      "udidIssueDate": null,
+      "udidExpiryDate": null,
+      "udidCardColor": null
+    }
+  },
+  "residentialAddress": {
+    "addressType": "CURRENT",
+    "addressLine1": "Flat 304, Aster Residency",
+    "addressLine2": "Baner Road",
+    "addressLine3": null,
+    "landmark": "Near bus depot",
+    "locality": "Baner",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "postalCode": "411045",
+    "country": "India",
+    "yearsAtAddress": 5,
+    "monthsAtAddress": 1,
+    "yearsInCurrentCity": 5,
+    "monthsInCurrentCity": 1
+  },
+  "permanentAddress": {
+    "addressType": "PERMANENT",
+    "sameAsCurrentAddress": true,
+    "addressLine1": "Flat 304, Aster Residency",
+    "addressLine2": "Baner Road",
+    "addressLine3": null,
+    "landmark": "Near bus depot",
+    "locality": "Baner",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "postalCode": "411045",
+    "country": "India",
+    "ownershipType": "Owned"
+  },
+  "employmentDetails": {
+    "employmentType": "Self Employed",
+    "companyOrFirmName": "Neha Print Studio",
+    "designation": "Proprietor",
+    "department": "Operations",
+    "natureOfBusiness": "Digital printing",
+    "currentBusinessStabilityYears": 3.0,
+    "totalBusinessStabilityYears": 4.0,
+    "sourceOfIncome": "Business",
+    "otherIncomeSource": null,
+    "monthlyIncome": 48500,
+    "grossYearlyIncome": 582000,
+    "officeAddress": {
+      "addressLine1": "Shop 3, Iris Plaza",
+      "addressLine2": "Balewadi Road",
+      "addressLine3": null,
+      "landmark": "Near post office",
+      "locality": "Baner",
+      "city": "Pune",
+      "state": "Maharashtra",
+      "postalCode": "411045",
+      "country": "India"
+    }
+  },
+  "references": [
+    {
+      "referenceSequence": 1,
+      "firstName": "Rucha",
+      "lastName": "Patil",
+      "relationshipWithApplicant": "Friend",
+      "mobileNumber": "9000014831",
+      "landlineNumber": "27014831",
+      "stdCode": "020",
+      "address": {
+        "addressLine1": "18 Lotus Lane",
+        "city": "Pune",
+        "state": "Maharashtra",
+        "postalCode": "411045",
+        "country": "India"
+      }
+    },
+    {
+      "referenceSequence": 2,
+      "firstName": "Amit",
+      "lastName": "Joshi",
+      "relationshipWithApplicant": "Neighbour",
+      "mobileNumber": "9000014832",
+      "landlineNumber": "27014832",
+      "stdCode": "020",
+      "address": {
+        "addressLine1": "Flat 302, Aster Residency",
+        "city": "Pune",
+        "state": "Maharashtra",
+        "postalCode": "411045",
+        "country": "India"
+      }
+    }
+  ],
+  "dealerDetails": {
+    "dealerName": "Deccan Wheel Centre",
+    "dealerCode": "PUN-D074",
+    "branchCode": "PUN-BNR",
+    "creCode": "CRE-184",
+    "salesRepresentativeName": "Nilesh Kale"
+  },
+  "assets": [
+    {
+      "assetSequence": 1,
+      "manufacturer": "Honda",
+      "vehicleName": "Activa",
+      "modelOrVariant": "125 Disc",
+      "quantity": 1,
+      "vehicleCost": 72000,
+      "currency": "INR"
+    }
+  ],
+  "schemeDetails": {
+    "currency": "INR",
+    "loanAmount": 36000,
+    "ltvPercentage": 50,
+    "tenureMonths": 18,
+    "irrPercentagePerAnnum": 15,
+    "roiPercentagePerAnnum": 8.19,
+    "emiAmount": 2245.85,
+    "processingFeePercentage": 1.0,
+    "documentationCharges": 150,
+    "postDisbursalDocumentCharges": 250.0,
+    "stampDuty": 100,
+    "dsaSubvention": 0.0,
+    "dealerSubvention": 0.0
+  },
+  "relationshipDeclarations": {
+    "relatedToDirector": false,
+    "relatedToSeniorOfficer": false,
+    "relatedPersons": []
+  },
+  "consents": {
+    "applicationDetailsVerified": true,
+    "irrAndRoiDifferenceUnderstood": true,
+    "ckycCommunicationConsent": true,
+    "insuranceCommunicationConsent": true,
+    "marketingCommunicationConsent": false,
+    "informationSharingConsent": true,
+    "uidaiRegisteredMobileDeclaration": true,
+    "referenceContactConsent": true,
+    "privacyPolicyAccepted": true,
+    "termsAndConditionsAccepted": true
+  },
+  "documents": [
+    {
+      "documentType": "PROOF_OF_ADDRESS",
+      "mandatory": true,
+      "submitted": true
+    },
+    {
+      "documentType": "PROOF_OF_IDENTITY",
+      "mandatory": true,
+      "submitted": true
+    },
+    {
+      "documentType": "SALARY_SLIPS",
+      "mandatory": false,
+      "submitted": false
+    },
+    {
+      "documentType": "BANK_STATEMENT",
+      "mandatory": false,
+      "submitted": true
+    },
+    {
+      "documentType": "INCOME_TAX_RETURN",
+      "mandatory": false,
+      "submitted": true
+    },
+    {
+      "documentType": "ENACH_OR_EMANDATE",
+      "mandatory": false,
+      "submitted": true
+    },
+    {
+      "documentType": "PDC",
+      "mandatory": false,
+      "submitted": false
+    },
+    {
+      "documentType": "RESIDENCE_OWNERSHIP_PROOF",
+      "mandatory": false,
+      "submitted": false
+    },
+    {
+      "documentType": "ADDITIONAL_DOCUMENT",
+      "mandatory": false,
+      "submitted": false
+    },
+    {
+      "documentType": "UDID",
+      "mandatory": false,
+      "submitted": false
+    }
+  ],
+  "digitalAcceptance": {
+    "accepted": true,
+    "acceptedDateTime": "2026-12-08T20:13:12+05:30",
+    "acceptanceIpAddress": "192.0.2.48",
+    "acceptanceChannel": "MOBILE",
+    "applicantRole": "PRIMARY"
+  },
+  "coApplicant": null
+}
