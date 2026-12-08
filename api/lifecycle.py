@@ -12,7 +12,7 @@ import threading
 from services.audit import configured_sink
 from services.health import Health, health_log
 from services.template_manager import TemplateManager
-from settings import VERSION
+from settings import VERSION, ConfigurationError
 
 
 @asynccontextmanager
@@ -24,34 +24,39 @@ async def lifespan(app):
     try:
         env = os.getenv("APP_ENV", "production")
         key = os.getenv("PDF_API_KEY", "")
-        if env not in ("development", "production") or (
+        if env not in ("development", "production"):
+            raise ConfigurationError("APP_ENV must be development or production.")
+        if (
             not key
             and not (
                 env == "development" and os.getenv("ALLOW_UNAUTHENTICATED_DEV") == "1"
             )
         ):
-            raise ValueError("PDF_API_KEY")
+            raise ConfigurationError("PDF_API_KEY is required when authentication is enabled.")
         if key and (not key.isascii() or not key.isprintable() or key.strip() != key):
-            raise ValueError("PDF_API_KEY")
+            raise ConfigurationError("PDF_API_KEY must be printable ASCII with no surrounding whitespace.")
         state.key = key.encode()
         audit_mode = os.getenv("PDF_AUDIT_ENABLED", "1" if env == "production" else "0")
         if audit_mode not in {"0", "1"} or (env == "production" and audit_mode != "1"):
-            raise ValueError("PDF_AUDIT_ENABLED")
+            raise ConfigurationError("PDF_AUDIT_ENABLED must be 0 or 1 and must be 1 in production.")
         state.sink = state.audit_key_id = state.audit_secret = None
         if audit_mode == "1":
             secret = os.getenv("PDF_AUDIT_HMAC_KEY", "").encode()
             if env == "production" and (
                 len(secret) < 32 or hmac.compare_digest(secret, state.key)
             ):
-                raise ValueError("PDF_AUDIT_HMAC_KEY")
+                raise ConfigurationError("PDF_AUDIT_HMAC_KEY must contain at least 32 bytes and differ from PDF_API_KEY.")
             state.audit_secret = secret or os.urandom(32)
             state.audit_key_id = os.getenv("PDF_AUDIT_KEY_ID", "v1")
             if not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", state.audit_key_id):
-                raise ValueError("PDF_AUDIT_KEY_ID")
+                raise ConfigurationError("PDF_AUDIT_KEY_ID must contain 1 to 64 letters, digits, dots, hyphens or underscores.")
             state.sink = configured_sink(env == "production")
-        interval = float(os.getenv("HEALTH_REFRESH_SECONDS", "5"))
+        try:
+            interval = float(os.getenv("HEALTH_REFRESH_SECONDS", "5"))
+        except ValueError:
+            raise ConfigurationError("HEALTH_REFRESH_SECONDS must be a number from 0.1 to 60.") from None
         if not math.isfinite(interval) or not 0.1 <= interval <= 60:
-            raise ValueError("HEALTH_REFRESH_SECONDS")
+            raise ConfigurationError("HEALTH_REFRESH_SECONDS must be a number from 0.1 to 60.")
         state.templates = TemplateManager()
         state.templates.preload()
         state.health = Health(state.templates, state.sink, state.release, interval)
@@ -62,7 +67,8 @@ async def lifespan(app):
             if isinstance(exc, (ValueError, RuntimeError))
             else "AUDIT_STORE_UNWRITABLE"
         )
-        health_log(state.release, [reason], [type(exc).__name__])
+        detail = str(exc) if isinstance(exc, ConfigurationError) else type(exc).__name__
+        health_log(state.release, [reason], [detail])
         raise RuntimeError("Worker startup configuration failed.") from None
 
     stopped = asyncio.Event()

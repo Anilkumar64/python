@@ -331,6 +331,8 @@ def test_download_filename_and_audited_variant(client, kind, label, variant, end
     with sqlite3.connect(main.app.state.sink.path) as db:
         event = json.loads(db.execute("select event from pdf_audit where trace_id=?",
                            (response.headers["x-trace-id"],)).fetchone()[0])
+    assert response.headers["X-Template-SHA256"] == event["template_sha256"]
+    assert response.headers["X-Mapping-SHA256"] == event["mapping_sha256"]
     assert event.get("application_variant") == variant
     mac = event.pop("event_hmac")
     assert signature(main.app.state.audit_secret, event) == mac

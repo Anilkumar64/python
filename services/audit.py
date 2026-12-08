@@ -18,7 +18,7 @@ from typing import Protocol
 from uuid import uuid4
 
 import psycopg
-from settings import positive
+from settings import ConfigurationError, positive
 
 
 def canonical(value):
@@ -179,9 +179,12 @@ class DevelopmentLogSink:
 
 def configured_sink(production) -> AuditSink:
     path, url = os.getenv("PDF_AUDIT_DB"), os.getenv("PDF_AUDIT_DB_URL")
-    days = int(os.getenv("PDF_AUDIT_RETENTION_DAYS", "90"))
-    if not 1 <= days <= 36500:
-        raise ValueError("PDF_AUDIT_RETENTION_DAYS")
+    try:
+        days = int(os.getenv("PDF_AUDIT_RETENTION_DAYS", "90"))
+        if not 1 <= days <= 36500:
+            raise ValueError
+    except ValueError:
+        raise ConfigurationError("PDF_AUDIT_RETENTION_DAYS must be an integer from 1 to 36500.") from None
     if path or url:
         sink = DatabaseSink(path, url)
         try:
@@ -190,5 +193,5 @@ def configured_sink(production) -> AuditSink:
             sink.pending_initialization = days
         return sink
     if production:
-        raise ValueError("PDF_AUDIT_DB_URL or PDF_AUDIT_DB required")
+        raise ConfigurationError("Set PDF_AUDIT_DB_URL or PDF_AUDIT_DB for production auditing.")
     return DevelopmentLogSink()

@@ -218,6 +218,9 @@ def test_fatal_startup(monkeypatch, tmp_path, fault, caplog):
     with pytest.raises(RuntimeError), TestClient(main.FastAPI(lifespan=main.lifespan)):
         pass
     assert "CONFIG_INVALID" in caplog.text
+    setting = {"missing auth": "PDF_API_KEY", "missing store": "PDF_AUDIT_DB_URL"}.get(fault, "PDF_AUDIT_HMAC_KEY")
+    assert setting in caplog.text
+    assert "a" * 32 not in caplog.text and "b" * 32 not in caplog.text
 
 
 @pytest.mark.parametrize("fault", ["missing", "mismatch", "expired"])
@@ -444,3 +447,13 @@ def test_production_refuses_disabled_audit(monkeypatch):
     monkeypatch.setenv("PDF_AUDIT_ENABLED", "0")
     with pytest.raises(RuntimeError), TestClient(main.app):
         pass
+
+@pytest.mark.parametrize("endpoint", ["/generate-pdf", "/generate-pdf-base64", "/ready", "/missing"])
+def test_error_trace(client, endpoint):
+    call = client.post if "generate" in endpoint else client.get
+    attempts = [call(endpoint, headers={"X-API-Key": "", "X-Request-Id": "retry"}) for _ in range(2)]
+    for response in attempts:
+        assert response.status_code in (401, 404)
+        assert response.json()["traceId"] == response.headers["X-Trace-Id"]
+        assert len(response.json()["traceId"]) == 32
+    assert attempts[0].json()["traceId"] != attempts[1].json()["traceId"]

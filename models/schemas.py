@@ -68,6 +68,7 @@ class GeneratePdfBase64Response(BaseModel):
 
 
 class ErrorResponse(BaseModel):
+    traceId: str
     status: Literal["ERROR"] = "ERROR"
     requestId: Optional[str] = None
     errorCode: str

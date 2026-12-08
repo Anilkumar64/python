@@ -1,5 +1,7 @@
 """Serve only GET /health on a separate port, independently of rendering and libpq."""
 
+from uuid import uuid4
+
 import asyncio
 import json
 import os
@@ -66,12 +68,19 @@ class Listener:
             return
         available = scope["path"] == "/health" and scope["method"] == "GET"
         body = self.body if available else b"{}"
+        status = self.status if available else 404
+        trace_headers = []
+        if status >= 400:
+            trace = uuid4().hex
+            body = json.dumps({**json.loads(body), "traceId": trace}).encode()
+            trace_headers.append((b"x-trace-id", trace.encode()))
         await send(
             {
                 "type": "http.response.start",
-                "status": self.status if available else 404,
+                "status": status,
                 "headers": [
                     (b"content-type", b"application/json"),
+                    *trace_headers,
                     (b"cache-control", b"no-store"),
                     (b"content-length", str(len(body)).encode()),
                 ],

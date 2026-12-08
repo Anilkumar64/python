@@ -2,6 +2,10 @@ from services.health import health_log
 import os
 
 
+class ConfigurationError(ValueError):
+    """A setting name and fixed explanation safe for startup logs."""
+
+
 def positive(name, default, minimum=1, maximum=2**31 - 1):
     try:
         value = int(os.getenv(name, default))
@@ -10,7 +14,7 @@ def positive(name, default, minimum=1, maximum=2**31 - 1):
         return value
     except ValueError:
         health_log(os.getenv("PDF_SERVICE_RELEASE", "3.0"), ["CONFIG_INVALID"], [name])
-        raise ValueError(f"Invalid setting {name}") from None
+        raise ConfigurationError(f"{name} must be an integer between {minimum} and {maximum}.") from None
 
 
 MAX_REQUEST_BYTES = positive("MAX_REQUEST_BYTES", 1048576)

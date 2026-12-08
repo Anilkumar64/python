@@ -1,7 +1,10 @@
 """FastAPI entry point for health checks and PDF generation."""
 
+from uuid import uuid4
+
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException
 
 from api.generation import authorized, pipeline
 from api.lifecycle import lifespan
@@ -18,29 +21,42 @@ app = FastAPI(
 )
 
 
+def api_response(body, status, headers=None):
+    if status >= 400:
+        trace = uuid4().hex
+        body = {**body, "traceId": trace}
+        headers = {**(headers or {}), "X-Trace-Id": trace}
+    return JSONResponse(body, status_code=status, headers=headers)
+
+
+@app.exception_handler(HTTPException)
+async def http_error(request, exc):
+    return api_response({"detail": exc.detail}, exc.status_code, exc.headers)
+
+
 @app.get("/health")
 async def health():
     try:
         snapshot = app.state.health.snapshot
-        return JSONResponse(
-            snapshot, status_code=200 if snapshot["status"] == "UP" else 503
+        return api_response(
+            snapshot, status=200 if snapshot["status"] == "UP" else 503
         )
     except Exception as exc:
         health_log(VERSION, ["CONFIG_INVALID"], [type(exc).__name__])
-        return JSONResponse(
-            dict(status="DOWN", reasons=["CONFIG_INVALID"]), status_code=503
+        return api_response(
+            dict(status="DOWN", reasons=["CONFIG_INVALID"]), status=503
         )
 
 
 @app.get("/ready")
 async def ready(request: Request):
     if not app.state.key or not authorized(request):
-        return JSONResponse({"errorCode": "AUTHENTICATION_FAILED"}, status_code=401)
+        return api_response({"errorCode": "AUTHENTICATION_FAILED"}, 401)
     health = app.state.health
-    return JSONResponse(
+    return api_response(
         {**health.snapshot, "documentTypes": health.registry,
          "release": app.state.release, "auditEnabled": app.state.sink is not None},
-        status_code=200 if health.snapshot["status"] == "UP" else 503,
+        status=200 if health.snapshot["status"] == "UP" else 503,
     )
 
 

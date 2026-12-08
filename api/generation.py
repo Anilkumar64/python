@@ -142,6 +142,8 @@ def pipeline(request, as_json):
         event["template_sha256"], event["mapping_sha256"], event["approval_sha256"] = (
             manager.versions[req.formType, req.language, applicant_only]
         )
+        pdf_headers = {**headers, "X-Template-SHA256": event["template_sha256"],
+                       "X-Mapping-SHA256": event["mapping_sha256"]}
         reference = req.recordId or request_id
         document_label = "KFS"
         if req.formType == "TW_APPLICATION_FORM":
@@ -162,13 +164,13 @@ def pipeline(request, as_json):
                 unmappedFields=unmapped,
                 pdfBase64=base64.b64encode(pdf).decode("ascii"),
             )
-            response = JSONResponse(result.model_dump(), headers=headers)
+            response = JSONResponse(result.model_dump(), headers=pdf_headers)
         else:
             response = Response(
                 pdf,
                 media_type="application/pdf",
                 headers={
-                    **headers,
+                    **pdf_headers,
                     "Content-Disposition": f'attachment; filename="{filename}"',
                 },
             )
@@ -205,6 +207,7 @@ def pipeline(request, as_json):
         return JSONResponse(
             dict(
                 status="ERROR",
+                traceId=trace,
                 requestId=getattr(request.state, "correlation", request_id),
                 errorCode=exc.code,
                 message=str(exc),

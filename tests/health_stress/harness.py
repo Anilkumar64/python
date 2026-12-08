@@ -159,7 +159,8 @@ class Rig:
             body = json.loads(raw)
             reasons = body["reasons"]
             valid = (
-                set(body) == {"status", "reasons"}
+                set(body) == ({"status", "reasons", "traceId"} if reasons else {"status", "reasons"})
+                and (not reasons or len(body["traceId"]) == 32)
                 and sorted(set(reasons)) == reasons
                 and set(reasons) <= REASONS
                 and status == (503 if reasons else 200)
